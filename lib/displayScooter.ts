@@ -28,6 +28,8 @@ export type DisplayScooter = Scooter & {
   // Exact admin-entered IDR price, when available — avoids re-deriving the headline price
   // from `price` (USD) through the currency switcher's exchange rate.
   priceIdr?: number;
+  // Nearest date (YYYY-MM-DD) when at least one unit is free, from the occupancy grid.
+  availableFrom?: string;
 };
 
 export function pickTone(seed: string | number): string {
@@ -115,6 +117,7 @@ export function mapApiScooter(s: ApiScooter): DisplayScooter {
     reviewsCount: s.reviews_count,
     rating: s.rating_avg,
     sortOrder: s.sort_order ?? 0,
+    availableFrom: (s as ApiScooter & { available_from?: string | null }).available_from || undefined,
   };
 }
 
