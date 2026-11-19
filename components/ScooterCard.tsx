@@ -9,7 +9,7 @@ import { DisplayScooter, resolveScooterRouteId } from '@/lib/displayScooter';
 import { useSiteContentPreview } from '@/lib/siteContentPreview';
 
 export default function ScooterCard({ s, dark = false, large = false }: { s: DisplayScooter; dark?: boolean; large?: boolean }) {
-  const { t, localizeHref } = useLocale();
+  const { t, localizeHref, locale } = useLocale();
   const { currency, convertPrice, symbol } = useCurrency();
   const { marker } = useSiteContentPreview();
   const fg = dark ? '#fff' : '#000';
@@ -84,7 +84,7 @@ export default function ScooterCard({ s, dark = false, large = false }: { s: Dis
           }}
         />
         <div style={{ position: 'absolute', top: 14, right: 14 }}>
-          <BRChip status={s.status} />
+          {s.availableFrom ? <AvailabilityChip date={s.availableFrom} locale={locale} /> : <BRChip status={s.status} />}
         </div>
         <div style={{ position: 'absolute', bottom: 14, left: 14, background: '#FFD700', color: '#000', fontFamily: 'var(--br-mono)', fontSize: 12, padding: '5px 10px', letterSpacing: '0.12em', borderRadius: 4, boxShadow: '0 4px 12px -4px rgba(0,0,0,0.3)' }}>
           {s.tag}
@@ -128,5 +128,31 @@ export default function ScooterCard({ s, dark = false, large = false }: { s: Dis
         </div>
       </div>
     </Link>
+  );
+}
+
+const AVAIL_LABELS: Record<string, { now: string; from: string }> = {
+  ru: { now: 'Свободен сейчас', from: 'Освобождается {d}' },
+  en: { now: 'Available now', from: 'Free from {d}' },
+  id: { now: 'Tersedia sekarang', from: 'Tersedia mulai {d}' },
+  de: { now: 'Jetzt frei', from: 'Frei ab {d}' },
+  fr: { now: 'Disponible', from: 'Libre dès le {d}' },
+  zh: { now: '现在可租', from: '{d} 起可租' },
+};
+
+// Shows when the scooter is free, based on the occupancy grid (API field available_from).
+function AvailabilityChip({ date, locale }: { date: string; locale?: string }) {
+  const labels = AVAIL_LABELS[String(locale || 'en').split('-')[0]] || AVAIL_LABELS.en;
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Makassar' });
+  const isNow = date <= today;
+  const [y, m, d] = date.split('-');
+  const text = isNow ? labels.now : labels.from.replace('{d}', `${d}.${m}.${y}`);
+  const color = isNow ? '#16A34A' : '#F59E0B';
+  const bg = isNow ? 'rgba(22,163,74,0.12)' : 'rgba(245,158,11,0.14)';
+  return (
+    <span className="br-chip br-mono" style={{ color, background: bg, fontFamily: 'var(--br-mono)', fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+      <span className="br-chip-dot" style={{ background: color }} />
+      <span>{text}</span>
+    </span>
   );
 }
