@@ -1,11 +1,12 @@
 'use client';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useInitialData } from '@/components/InitialDataContext';
 import { useSearchParams } from 'next/navigation';
 import { BREyebrow } from '@/components/BR';
 import ScooterCard from '@/components/ScooterCard';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import { ApiVehicleType, endpoints, unwrapList } from '@/lib/endpoints';
+import { ApiScooter, ApiVehicleType, endpoints, unwrapList } from '@/lib/endpoints';
 import { DisplayScooter, fallbackScooters, mapApiScooter } from '@/lib/displayScooter';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { useSiteContentPreview } from '@/lib/siteContentPreview';
@@ -43,13 +44,20 @@ export default function CatalogPage() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('featured');
-  const [scooters, setScooters] = useState<DisplayScooter[] | null>(null);
-  const [categories, setCategories] = useState<ApiVehicleType[]>([]);
+  const initialScooters = useInitialData<ApiScooter[]>(`scooters:${locale}`);
+  const initialTypes = useInitialData<ApiVehicleType[]>(`scooterTypes:${locale}`);
+  const [scooters, setScooters] = useState<DisplayScooter[] | null>(() => (initialScooters ? initialScooters.map(mapApiScooter) : null));
+  const [categories, setCategories] = useState<ApiVehicleType[]>(() => {
+    if (!initialScooters) return [];
+    return initialTypes && initialTypes.length ? initialTypes : deriveFallbackCategories(initialScooters.map(mapApiScooter));
+  });
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialScooters);
+  const skipFirstLoad = useRef(Boolean(initialScooters));
 
   useEffect(() => {
     let cancelled = false;
+    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
     setLoading(true);
     setError(null);
     Promise.all([endpoints.scooters({}, locale), endpoints.scooterTypes(locale)])

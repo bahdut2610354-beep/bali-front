@@ -1,7 +1,8 @@
 'use client';
 import SeoImage from '@/components/SeoImage';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useInitialData } from '@/components/InitialDataContext';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import SiteHeader from '@/components/SiteHeader';
@@ -160,11 +161,14 @@ export default function NewsPage() {
   const catalogPath = usePagePath('catalog');
   const d = t.news;
 
-  const [articles, setArticles] = useState<ApiNewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialArticles = useInitialData<ApiNewsArticle[]>(`newsList:${locale}`);
+  const [articles, setArticles] = useState<ApiNewsArticle[]>(initialArticles ?? []);
+  const [loading, setLoading] = useState(!initialArticles);
   const [error, setError] = useState(false);
+  const skipFirstLoad = useRef(Boolean(initialArticles));
 
   useEffect(() => {
+    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
     setLoading(true);
     setError(false);
     endpoints.newsList({ page_size: 50 }, locale)

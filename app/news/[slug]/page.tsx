@@ -1,7 +1,8 @@
 'use client';
 import SeoImage, { useSeoSettings } from '@/components/SeoImage';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInitialData } from '@/components/InitialDataContext';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -50,13 +51,16 @@ export function NewsArticlePageContent({ slugOverride }: { slugOverride?: string
   const catalogPath = usePagePath('catalog');
   const slug = slugOverride || (Array.isArray(params?.slug) ? params.slug[0] : params?.slug);
 
-  const [article, setArticle] = useState<ApiNewsArticle | null>(null);
-  const [loading, setLoading] = useState(true);
+  const initialArticle = useInitialData<ApiNewsArticle>(`news:${locale}:${slug}`);
+  const [article, setArticle] = useState<ApiNewsArticle | null>(initialArticle ?? null);
+  const [loading, setLoading] = useState(!initialArticle);
+  const skipFirstLoad = useRef(Boolean(initialArticle));
   const [error, setError] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!slug) return;
+    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
     setLoading(true);
     setError(false);
     endpoints.newsArticle(slug, locale)

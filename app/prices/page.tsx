@@ -2,7 +2,8 @@
 import SeoImage from '@/components/SeoImage';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useInitialData } from '@/components/InitialDataContext';
 import { BREyebrow, BRPhoto, BRPrimary, BROutline } from '@/components/BR';
 import {
   ArrowRightIcon,
@@ -15,7 +16,7 @@ import SiteFooter from '@/components/SiteFooter';
 import SiteHeader from '@/components/SiteHeader';
 import { ApiError } from '@/lib/api';
 import { DisplayScooter, mapApiScooter, resolveScooterImage, resolveScooterImageObjectPosition, resolveScooterRouteId } from '@/lib/displayScooter';
-import { ApiScooterRentalRate, endpoints, unwrapList } from '@/lib/endpoints';
+import { ApiScooter, ApiScooterRentalRate, endpoints, unwrapList } from '@/lib/endpoints';
 import { formatGroupedAmount, useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { formatBillingLabel, formatRateRange } from '@/lib/rentalRates';
@@ -78,13 +79,18 @@ export default function PricesPage() {
   const formatPriceIdr = (amountIdr: number) => `Rp ${formatGroupedAmount(amountIdr, 0)}`;
   const formatApprox = (amountUsd: number) =>
     currency === 'IDR' ? null : `≈ ${symbol}${formatGroupedAmount(convertPrice(amountUsd), 2)}`;
-  const [rates, setRates] = useState<ApiScooterRentalRate[]>([]);
-  const [fleet, setFleet] = useState<DisplayScooter[]>([]);
-  const [loading, setLoading] = useState(true);
+  const initialRates = useInitialData<ApiScooterRentalRate[]>('pricingRates');
+  const initialFleet = useInitialData<ApiScooter[]>(`scooters:${locale}`);
+  const hasInitial = Boolean(initialRates && initialFleet);
+  const [rates, setRates] = useState<ApiScooterRentalRate[]>(hasInitial ? initialRates! : []);
+  const [fleet, setFleet] = useState<DisplayScooter[]>(() => (hasInitial ? initialFleet!.map(mapApiScooter) : []));
+  const [loading, setLoading] = useState(!hasInitial);
   const [error, setError] = useState<string | null>(null);
+  const skipFirstLoad = useRef(hasInitial);
 
   useEffect(() => {
     let cancelled = false;
+    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
     setLoading(true);
     setError(null);
 

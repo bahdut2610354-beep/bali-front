@@ -8,6 +8,8 @@ import type {
   ApiNewsArticle,
   ApiScooter,
   ApiScooterDetail,
+  ApiScooterRentalRate,
+  ApiVehicleType,
   Paginated,
 } from './endpoints';
 import { PAGE_SETTINGS_DEFINITION_MAP, buildPageSettings, joinPagePath, normalizePagePath, type ManagedPageKey } from './pageSettings';
@@ -237,6 +239,40 @@ export const getScooterForSeo = cache(async (idOrSlug: string, locale: Locale = 
     lang: locale,
     query: { lang: locale },
   });
+});
+
+/** Server-side lists for the first render of client pages (see InitialDataContext). */
+function unwrapApiList<T>(response: Paginated<T> | T[]): T[] {
+  return Array.isArray(response) ? response : response.results || [];
+}
+
+export const getNewsListForPage = cache(async (locale: Locale = 'en') => {
+  const response = await fetchApiJson<Paginated<ApiNewsArticle> | ApiNewsArticle[]>('/news/', {
+    lang: locale,
+    query: { page_size: 50, lang: locale },
+  });
+  return unwrapApiList(response);
+});
+
+export const getScootersForPage = cache(async (locale: Locale = 'en') => {
+  const response = await fetchApiJson<Paginated<ApiScooter> | ApiScooter[]>('/scooters/', {
+    lang: locale,
+    query: { page_size: 500 },
+  });
+  return unwrapApiList(response);
+});
+
+export const getScooterTypesForPage = cache(async (locale: Locale = 'en') => {
+  const response = await fetchApiJson<Paginated<ApiVehicleType> | ApiVehicleType[]>('/scooter-types/', {
+    lang: locale,
+    query: { page_size: 500 },
+  });
+  return unwrapApiList(response);
+});
+
+export const getPricingRatesForPage = cache(async () => {
+  const response = await fetchApiJson<Paginated<ApiScooterRentalRate> | ApiScooterRentalRate[]>('/pricing/rental-rates/');
+  return unwrapApiList(response);
 });
 
 export const getSitemapNewsArticles = cache(async () => {

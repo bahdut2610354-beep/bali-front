@@ -57,7 +57,33 @@ function readRequestPath(): string | null {
   }
 }
 
-type ResolvedPage = { crumbs: Crumb[]; updated: string; published?: string; type: 'WebPage' | 'Article' | 'ItemPage' | 'CollectionPage' | 'ContactPage' };
+type Faq = { q: string; a: string };
+type ResolvedPage = { crumbs: Crumb[]; updated: string; published?: string; faq?: Faq[]; type: 'WebPage' | 'Article' | 'ItemPage' | 'CollectionPage' | 'ContactPage' };
+
+const FAQ_HEADING = /<h2[^>]*>\s*(FAQ|Вопрос|Вопросы|Частые вопросы|Questions|Häufige Fragen|Pertanyaan|常见问题)[^<]*<\/h2>/i;
+
+function plainText(html: string) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Question/answer pairs from the FAQ block of an article (<h3>question</h3><p>answer</p>) for FAQPage JSON-LD. */
+function extractFaq(html?: string | null): Faq[] {
+  if (!html) return [];
+  const start = html.search(FAQ_HEADING);
+  if (start < 0) return [];
+  const block = html.slice(start).replace(FAQ_HEADING, '');
+  const end = block.search(/<h2[\s>]/i);
+  const section = end >= 0 ? block.slice(0, end) : block;
+  const out: Faq[] = [];
+  const re = /<h3[^>]*>([\s\S]*?)<\/h3>\s*((?:<p[^>]*>[\s\S]*?<\/p>\s*)+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(section))) {
+    const q = plainText(m[1]);
+    const a = plainText(m[2]);
+    if (q && a) out.push({ q, a });
+  }
+  return out.slice(0, 10);
+}
 
 async function resolvePage(props: PageSeoProps, locale: Locale): Promise<ResolvedPage | null> {
   const labels = CRUMB_LABELS[locale] || CRUMB_LABELS.en;
@@ -94,6 +120,7 @@ async function resolvePage(props: PageSeoProps, locale: Locale): Promise<Resolve
         crumbs: [home, news, { name: article.title, href: href(joinPagePath(pageSettings.news.path, article.slug || props.newsSlug)) }],
         updated,
         published: article.published_at,
+        faq: extractFaq(article.description),
         type: 'Article',
       };
     } catch {
@@ -127,7 +154,7 @@ export default async function PageSeo(props: PageSeoProps) {
   const locale = getRequestLocale();
   const resolved = await resolvePage(props, locale);
   if (!resolved) return <>{props.children}</>;
-  const { crumbs, updated, published, type } = resolved;
+  const { crumbs, updated, published, type, faq } = resolved;
   const siteUrl = getSiteUrl();
   const organization = { '@id': `${siteUrl}/#business` };
   const current = crumbs[crumbs.length - 1];
@@ -158,6 +185,17 @@ export default async function PageSeo(props: PageSeoProps) {
       publisher: organization,
       datePublished: published,
       dateModified: updated,
+    });
+  }
+  if (url && faq && faq.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      mainEntity: faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
     });
   }
 
