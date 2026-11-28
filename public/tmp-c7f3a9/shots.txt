@@ -1,0 +1,54 @@
+# Store screenshots for Tropical Bikes app: raw page shots + framed marketing images.
+import asyncio, base64, os, sys
+from playwright.async_api import async_playwright
+OUT = "/root/restore/out/store"; os.makedirs(OUT, exist_ok=True)
+CAP = {
+ "ru": ["Аренда скутеров\nна Бали", "Весь парк\nс ценами", "Фото и характеристики\nкаждого байка", "Свободные даты\nв календаре", "Бронь за 2 минуты"],
+ "en": ["Scooter rental\nin Bali", "The whole fleet\nwith prices", "Photos and specs\nfor every bike", "Free dates\nin the calendar", "Book in 2 minutes"],
+}
+async def raw(pw, lang, vw, vh):
+    b = await pw.chromium.launch()
+    c = await b.new_context(viewport={"width": vw, "height": vh}, device_scale_factor=3, is_mobile=True, has_touch=True,
+                            user_agent="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148")
+    p = await c.new_page(); pre = "/ru" if lang == "ru" else ""
+    shots = []
+    async def snap(name):
+        await p.wait_for_timeout(2500)
+        await p.add_style_tag(content="[class*=cookie],[id*=cookie],.br-chat-widget,[class*=Cookie]{display:none!important}")
+        f = f"{OUT}/raw_{lang}_{vw}_{name}.png"; await p.screenshot(path=f); shots.append(f)
+    await p.goto(f"https://bali.bike{pre}?app=1", wait_until="networkidle", timeout=90000); await snap("1home")
+    await p.goto(f"https://bali.bike{pre}/catalog", wait_until="networkidle", timeout=90000); await p.mouse.wheel(0, 380); await snap("2catalog")
+    href = await p.eval_on_selector("a.br-scooter-card", "a=>a.getAttribute('href')")
+    await p.goto("https://bali.bike" + href, wait_until="networkidle", timeout=90000); await snap("3detail")
+    btn = p.get_by_role("button", name=("ЗАБРОНИРОВАТЬ" if lang == "ru" else "RESERVE"))
+    try:
+        await btn.first.click(timeout=8000); await p.wait_for_load_state("networkidle")
+    except Exception as e: print("nobtn", e)
+    await p.mouse.wheel(0, 700); await snap("4calendar")
+    await p.goto(f"https://bali.bike{pre}?app=1", wait_until="networkidle"); await p.mouse.wheel(0, 2600); await snap("5home2")
+    await b.close(); return shots
+def frame_html(img, cap, W, H):
+    d = base64.b64encode(open(img, "rb").read()).decode()
+    cap = cap.replace("\n", "<br>")
+    return f"""<html><body style="margin:0;width:{W}px;height:{H}px;overflow:hidden;background:linear-gradient(180deg,#0f2a1d 0%,#173d2a 55%,#FAFAF5 55%);font-family:Inter,Arial,sans-serif">
+<div style="padding:{int(H*0.05)}px {int(W*0.07)}px 0;color:#fff;font-weight:900;font-size:{int(W*0.083)}px;line-height:1.08;letter-spacing:-0.02em">{cap}</div>
+<div style="position:absolute;left:{int(W*0.11)}px;right:{int(W*0.11)}px;top:{int(H*0.21)}px;bottom:-{int(H*0.05)}px;border-radius:{int(W*0.07)}px;overflow:hidden;border:{int(W*0.018)}px solid #0A0A0F;box-shadow:0 30px 80px rgba(0,0,0,.45);background:#000">
+<img src="data:image/png;base64,{d}" style="width:100%;display:block"></div>
+<div style="position:absolute;left:{int(W*0.07)}px;top:{int(H*0.05)+int(W*0.083*2.35)}px;width:{int(W*0.14)}px;height:{int(W*0.014)}px;background:#FFD700;border-radius:9px"></div>
+</body></html>"""
+async def main():
+    async with async_playwright() as pw:
+        for lang in ("ru", "en"):
+            for (vw, vh, W, H, tag) in ((440, 956, 1320, 2868, "ios"), (360, 640, 1080, 1920, "play")):
+                shots = await raw(pw, lang, vw, vh)
+                b = await pw.chromium.launch(); pg = await b.new_page(viewport={"width": W, "height": H})
+                for i, s in enumerate(shots):
+                    await pg.set_content(frame_html(s, CAP[lang][i], W, H)); await pg.wait_for_timeout(300)
+                    await pg.screenshot(path=f"{OUT}/{tag}_{lang}_{i+1}.png")
+                await b.close(); print("done", lang, tag, flush=True)
+        # Play feature graphic 1024x500
+        b = await pw.chromium.launch(); pg = await b.new_page(viewport={"width": 1024, "height": 500})
+        await pg.goto("https://bali.bike/tg-catalog-banner-en.jpg"); await pg.set_viewport_size({"width": 1024, "height": 500})
+        await pg.set_content('<html><body style="margin:0;width:1024px;height:500px;background:url(https://bali.bike/tg-catalog-banner-en.jpg) center/cover"></body></html>', wait_until="networkidle")
+        await pg.screenshot(path=f"{OUT}/play_feature.png"); await b.close()
+asyncio.run(main())
