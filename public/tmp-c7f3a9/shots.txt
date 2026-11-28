@@ -3,8 +3,8 @@ import asyncio, base64, os, sys
 from playwright.async_api import async_playwright
 OUT = "/root/restore/out/store"; os.makedirs(OUT, exist_ok=True)
 CAP = {
- "ru": ["Аренда скутеров\nна Бали", "Весь парк\nс ценами", "Фото и характеристики\nкаждого байка", "Свободные даты\nв календаре", "Бронь за 2 минуты"],
- "en": ["Scooter rental\nin Bali", "The whole fleet\nwith prices", "Photos and specs\nfor every bike", "Free dates\nin the calendar", "Book in 2 minutes"],
+ "ru": ["Аренда скутеров\nна Бали", "Весь парк\nс ценами", "Фото и характеристики\nкаждого байка", "Бронь за 2 минуты", "Свободные даты\nв календаре"],
+ "en": ["Scooter rental\nin Bali", "The whole fleet\nwith prices", "Photos and specs\nfor every bike", "Book in 2 minutes", "Free dates\nin the calendar"],
 }
 async def raw(pw, lang, vw, vh):
     b = await pw.chromium.launch()
@@ -25,7 +25,7 @@ async def raw(pw, lang, vw, vh):
         await btn.first.click(timeout=8000); await p.wait_for_load_state("networkidle")
     except Exception as e: print("nobtn", e)
     await p.mouse.wheel(0, 1250); await snap("4calendar")
-    await p.mouse.wheel(0, 1100); await snap("5form")
+    await p.mouse.wheel(0, 1400); await snap("5form")
     await b.close(); return shots
 def frame_html(img, cap, W, H):
     d = base64.b64encode(open(img, "rb").read()).decode()
