@@ -1,0 +1,43 @@
+# Tropical Bikes iOS app (mobile/): build, sign automatically and upload to TestFlight.
+# Signing and upload use the account's App Store Connect integration in Codemagic (no keys in the repo).
+workflows:
+  tropical-ios:
+    name: Tropical Bikes iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: yaplingo_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: bike.bali.app
+      vars:
+        APP_STORE_APPLE_ID: 6840342460
+      node: 22
+      xcode: latest
+    triggering:
+      events: [push]
+      branch_patterns:
+        - pattern: main
+      when:
+        changeset:
+          includes: ["mobile/**"]
+    scripts:
+      - name: Install and sync
+        script: |
+          cd mobile && npm ci && npx cap sync ios
+      - name: Signing profiles
+        script: xcode-project use-profiles --project mobile/ios/App/App.xcodeproj
+      - name: Build number
+        script: |
+          cd mobile/ios/App
+          LATEST=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" || echo 0)
+          agvtool new-version -all $((LATEST + 1))
+      - name: Build IPA
+        script: xcode-project build-ipa --project mobile/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
