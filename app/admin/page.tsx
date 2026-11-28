@@ -7595,7 +7595,10 @@ function OverviewView({
       && (item.payment_status === 'paid' || item.latest_payment?.status === 'succeeded'),
   );
   // Bookings whose scooter is out with a customer right now (delivered or in use, including overdue returns).
-  const activeBookings = bookings.filter((item) => ['delivery', 'active'].includes(item.status));
+  // Only rentals running now; an active booking past its end date is an unclosed (overdue) record, shown separately.
+  const outNow = bookings.filter((item) => ['delivery', 'active'].includes(item.status));
+  const activeBookings = outNow.filter((item) => !item.end_datetime || new Date(item.end_datetime).getTime() >= Date.now());
+  const overdueBookings = outNow.length - activeBookings.length;
   const upcomingBookings = bookings.filter((item) =>
     ['created', 'pending_payment', 'confirmed'].includes(item.status)
     && (!item.end_datetime || new Date(item.end_datetime).getTime() >= Date.now()),
@@ -7713,7 +7716,7 @@ function OverviewView({
     <div style={{ overflowY: 'auto', height: '100%', padding: pad }}>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: isMobile ? 10 : 16, marginBottom: isMobile ? 16 : 28 }}>
         <StatCard label="Revenue" value={formatMoney(revenue.revenue)} helper={`${revenue.bookings_count} paid bookings`} icon={<DollarIcon size={18} color={A.g700} />} />
-        <StatCard label="Active Bookings" value={String(activeBookings.length)} helper={`${upcomingBookings.length} upcoming confirmed`} icon={<ClipboardIcon size={18} color={A.g700} />} />
+        <StatCard label="Active Bookings" value={String(activeBookings.length)} helper={`${upcomingBookings.length} upcoming confirmed` + (overdueBookings ? ` · ${overdueBookings} overdue` : '')} icon={<ClipboardIcon size={18} color={A.g700} />} />
         <StatCard key={`fleet-util-${unitsInUse}-${fleetUnits}`} label="Fleet Utilization" value={`${utilization}%`} helper={`${unitsInUse} of ${fleetUnits} units rented now`} icon={<ScooterIcon size={18} color={A.g700} />} />
         <StatCard label="Average Booking" value={formatMoney(averageBookingValue)} helper={`${avgCount} paid bookings`} icon={<DiamondIcon size={18} color={A.g700} />} />
       </div>

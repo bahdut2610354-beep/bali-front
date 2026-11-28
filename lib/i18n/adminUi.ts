@@ -1138,6 +1138,12 @@ const DYNAMIC_TRANSLATIONS: DynamicRule[] = [
       : `${match[1]} booking berbayar`,
   },
   {
+    pattern: /^(\d+) upcoming confirmed · (\d+) overdue$/,
+    translate: (match, locale) => locale === 'ru'
+      ? `Ещё ${match[1]} подтверждённых впереди · ${match[2]} не закрыты после срока`
+      : `${match[1]} terkonfirmasi akan datang · ${match[2]} lewat waktu`,
+  },
+  {
     pattern: /^(\d+) upcoming confirmed$/,
     translate: (match, locale) => locale === 'ru'
       ? `Ещё ${match[1]} подтверждённых впереди`
