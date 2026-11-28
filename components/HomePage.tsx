@@ -167,6 +167,7 @@ export default function LandingPage({ reviews }: { reviews?: ReactNode } = {}) {
           cc: Number(String(item.engine || '').replace(/[^\d]/g, '')) || 0,
           type: item.typeLabel || item.type || 'Scooter',
           price: Number(item.priceUSD) || 0,
+          priceIdr: item.priceIDR != null && Number(item.priceIDR) > 0 ? Number(item.priceIDR) : undefined,
           photo: 'sand',
           tag: item.featured ? 'FEATURED' : (item.typeLabel || item.type || 'BIKE').toUpperCase(),
           status: item.available ? 'available' as const : 'booked' as const,
