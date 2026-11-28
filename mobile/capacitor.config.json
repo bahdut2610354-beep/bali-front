@@ -1,0 +1,16 @@
+{
+  "appId": "bike.bali.app",
+  "appName": "Tropical Bikes",
+  "webDir": "www",
+  "server": {
+    "url": "https://bali.bike/?app=1",
+    "errorPath": "offline.html",
+    "allowNavigation": ["bali.bike", "www.bali.bike", "api.bali.bike"]
+  },
+  "android": { "backgroundColor": "#0A0A0F" },
+  "ios": { "backgroundColor": "#0A0A0F", "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#0A0A0F", "showSpinner": false },
+    "StatusBar": { "overlaysWebView": false, "style": "DARK", "backgroundColor": "#0A0A0F" }
+  }
+}

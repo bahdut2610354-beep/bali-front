@@ -1,0 +1,22 @@
+{
+  "name": "tropical-bikes-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tropical Bikes mobile app (Android, iOS): bali.bike in a native shell",
+  "scripts": {
+    "assets": "capacitor-assets generate --iconBackgroundColor '#FAFAF5' --iconBackgroundColorDark '#0A0A0F' --splashBackgroundColor '#0A0A0F' --splashBackgroundColorDark '#0A0A0F'",
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
