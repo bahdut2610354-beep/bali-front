@@ -1,0 +1,293 @@
+# Keeps the catalog channel in sync with bali.bike: one post per model (photos, specs,
+# prices, free dates per colour) and a pinned catalog post with a button per model.
+# Runs inside catalog_bot.py every 30 minutes; only edits captions when something changed.
+import asyncio
+import datetime as dt
+import json
+import logging
+import os
+import re
+import urllib.request
+
+from telethon import Button
+
+log = logging.getLogger("catalog")
+DIR = "/opt/tropical-catalog"
+STATE = f"{DIR}/channel.json"
+API = "https://api.bali.bike/api/v1"
+MEDIA = "https://api.bali.bike"
+PHOTOS = f"{DIR}/photos"
+BALI = dt.timezone(dt.timedelta(hours=8))
+
+# (button label, regex on the site title) - order = order of buttons and posts
+GROUPS = [
+    ("XMAX 250", r"XMAX"),
+    ("ADV 160", r"ADV"),
+    ("PCX 160", r"PCX"),
+    ("NMAX Turbo", r"NMAX.*Turbo|TURBO"),
+    ("NMAX Neo S", r"NMAX.*Neo"),
+    ("Grand Filano", r"Filano"),
+    ("Fazzio", r"Fazzio"),
+    ("Aerox", r"Aerox"),
+    ("Vario 160", r"Vario"),
+    ("Stylo 160", r"Stylo"),
+]
+
+COLOR_RU = {
+    "white": "белый", "black": "чёрный", "matte black": "матовый чёрный", "blue": "синий", "red": "красный",
+    "grey": "серый", "gray": "серый", "brown": "коричневый", "green": "зелёный", "pink": "розовый",
+    "silver": "серебристый", "purple": "фиолетовый", "beige": "бежевый", "yellow": "жёлтый",
+}
+
+
+def _get(url):
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "Accept-Language": "en"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.load(r)
+
+
+def fetch_units():
+    items, url, seen = [], f"{API}/scooters/", set()
+    while url and url not in seen and len(seen) < 30:
+        seen.add(url)
+        d = _get(url)
+        if isinstance(d, list):
+            items += d
+            break
+        items += d.get("results") or []
+        url = d.get("next")
+    units = []
+    for it in items:
+        try:
+            det = _get(f"{API}/scooters/{it['slug']}/")
+        except Exception as e:  # noqa: BLE001
+            log.warning("detail %s: %s", it.get("slug"), e)
+            det = {}
+        units.append({**it, **det})
+    return units
+
+
+def color_of(u):
+    c = (u.get("color") or "").strip()
+    if not c:
+        g = (u.get("gallery") or [{}])[0].get("alt_text") or ""
+        m = re.search(r"\(([^)]+)\)", g)
+        c = m.group(1) if m else ""
+    if not c:
+        m = re.search(r"-(white|black|blue|red|grey|gray|brown|green|pink|silver|purple)(?:-|$)", u.get("slug", ""))
+        c = m.group(1) if m else ""
+    return c
+
+
+def color_ru(c):
+    low = c.lower()
+    for en, ru in sorted(COLOR_RU.items(), key=lambda x: -len(x[0])):
+        if en in low:
+            return ru
+    return c
+
+
+def free_from(u, today):
+    s = u.get("available_from")
+    if not s:
+        return None if u.get("is_available", True) else "?"
+    try:
+        d = dt.date.fromisoformat(str(s)[:10])
+    except ValueError:
+        return "?"
+    return None if d <= today else d
+
+
+def tiers(units):
+    """Lowest price per period (1/7/14/30 days) across the group's units."""
+    best = {}
+    for u in units:
+        for t in u.get("pricing_tiers") or []:
+            p = t.get("price_idr")
+            n = t.get("billing_period_days") or t.get("min_days")
+            if p and n:
+                best[n] = min(best.get(n, p), p)
+    return best
+
+
+def money(v):
+    return f"{int(v):,}".replace(",", " ")
+
+
+def caption(label, units, today):
+    m = units[0].get("model_info") or {}
+    specs = []
+    if m.get("engine_cc"):
+        specs.append(f"{m['engine_cc']} cc")
+    if m.get("year"):
+        specs.append(str(m["year"]))
+    if m.get("trunk"):
+        specs.append(f"багажник / trunk {m['trunk']}")
+    if m.get("fuel_consumption"):
+        specs.append(f"{m['fuel_consumption']} л/100 км")
+    brand = m.get("brand") or ""
+    lines = [f"🛵 <b>{brand} {label}</b>".replace("  ", " ")]
+    trims = sorted({u["title"].replace(brand, "").strip() for u in units})
+    if len(trims) > 1:
+        lines.append("Версии / trims: " + ", ".join(trims))
+    if specs:
+        lines.append(" · ".join(specs))
+    tr = tiers(units)
+    pref = "от " if len({u.get("price_per_day_idr") for u in units}) > 1 else ""
+    names = {1: "1 день / day", 7: "Неделя / week", 14: "2 недели / 2 weeks", 30: "Месяц / month"}
+    if tr:
+        lines += ["", "💰 <b>Цены / Prices, IDR</b>"]
+        for n in (1, 7, 14, 30):
+            if n in tr:
+                lines.append(f"{names[n]} - {pref}{money(tr[n])}")
+    lines += ["", "📅 <b>Свободные даты / Availability</b>"]
+    for u in sorted(units, key=lambda x: (free_from(x, today) is not None, str(free_from(x, today) or ""))):
+        f = free_from(u, today)
+        c = color_of(u)
+        name = (f"{color_ru(c)} / {c.lower()}" if c and color_ru(c) != c else (c or u["title"]))
+        if len(trims) > 1:
+            name = u["title"].replace(brand, "").strip() + (f", {name}" if c else "")
+        if f is None:
+            lines.append(f"🟢 {name} - свободен / free now")
+        elif f == "?":
+            lines.append(f"🔴 {name} - занят / booked")
+        else:
+            lines.append(f"🔴 {name} - с / from {f:%d.%m}")
+    now = dt.datetime.now(BALI)
+    lines += ["", f"<i>Обновлено / updated {now:%d.%m %H:%M}</i>",
+              "✍️ Бронь / Booking: @Tropical_bikes · <a href=\"https://bali.bike\">bali.bike</a>"]
+    return "\n".join(lines)
+
+
+def photo_urls(units, limit=6):
+    urls = []
+    for u in units:
+        if u.get("main_image"):
+            urls.append(u["main_image"])
+    for u in units:
+        for g in u.get("gallery") or []:
+            if g.get("image"):
+                urls.append(g["image"])
+    out = []
+    for x in urls:
+        x = x if x.startswith("http") else MEDIA + x
+        if x not in out:
+            out.append(x)
+    return out[:limit]
+
+
+def download(urls):
+    os.makedirs(PHOTOS, exist_ok=True)
+    files = []
+    for x in urls:
+        p = os.path.join(PHOTOS, re.sub(r"[^A-Za-z0-9._-]", "_", x.split("/media/")[-1]))
+        if not os.path.exists(p):
+            try:
+                urllib.request.urlretrieve(x, p)
+            except Exception as e:  # noqa: BLE001
+                log.warning("photo %s: %s", x, e)
+                continue
+        files.append(p)
+    return files
+
+
+CATALOG = (
+    "🌴 <b>Tropical Bikes</b> - аренда скутеров на Бали / scooter rental in Bali\n\n"
+    "• <b>Состояние / Condition:</b> байки 2026 года, после ТО / 2026 bikes, freshly serviced\n"
+    "• <b>Сервис / Service:</b> поддержка 24/7, без лимита пробега, замена при поломке / "
+    "24/7 support, no mileage limit, replacement bike\n"
+    "• <b>Что входит / Included:</b> 2 шлема, дождевик, держатель телефона, бесплатная доставка "
+    "в Семиньяк, Куту, Чангу / 2 helmets, raincoat, phone holder, free delivery\n\n"
+    "📍 Sunset Road 39B, Seminyak · ✍️ @Tropical_bikes\n"
+    "👇 <b>Нажмите на модель - фото, цены и свободные даты / Tap a model</b>"
+)
+
+
+def load():
+    return json.load(open(STATE)) if os.path.exists(STATE) else {}
+
+
+def save(st):
+    json.dump(st, open(STATE + ".tmp", "w"), ensure_ascii=False, indent=1)
+    os.replace(STATE + ".tmp", STATE)
+
+
+def link(st, msg_id):
+    return f"https://t.me/{st['username']}/{msg_id}"
+
+
+async def sync(bot):
+    st = load()
+    if not st.get("username"):
+        log.warning("channel not set up")
+        return
+    chan = st["username"]
+    units = await asyncio.to_thread(fetch_units)
+    today = dt.datetime.now(BALI).date()
+    posts = st.setdefault("posts", {})
+    changed = False
+    for label, rx in GROUPS:
+        group = [u for u in units if re.search(rx, u.get("title", ""), re.I)]
+        if label == "NMAX Neo S":
+            group = [u for u in group if not re.search(r"turbo", u["title"], re.I)]
+        if not group:
+            continue
+        cap = caption(label, group, today)
+        body = cap.split("\n<i>Обновлено")[0]
+        p = posts.get(label)
+        if not p:
+            files = await asyncio.to_thread(download, photo_urls(group))
+            if not files:
+                continue
+            msgs = await bot.send_file(chan, files, caption=[cap] + [""] * (len(files) - 1), parse_mode="html")
+            msgs = msgs if isinstance(msgs, list) else [msgs]
+            posts[label] = {"id": msgs[0].id, "body": body}
+            changed = True
+            log.info("posted %s -> %s", label, msgs[0].id)
+            await asyncio.sleep(3)
+        elif p.get("body") != body:
+            try:
+                await bot.edit_message(chan, p["id"], cap, parse_mode="html")
+                p["body"] = body
+                changed = True
+                log.info("updated %s", label)
+            except Exception as e:  # noqa: BLE001
+                log.warning("edit %s: %s", label, e)
+    if changed:
+        save(st)
+    rows, row = [], []
+    for label, _ in GROUPS:
+        if label in posts:
+            row.append(Button.url(label, link(st, posts[label]["id"])))
+            if len(row) == 2:
+                rows.append(row)
+                row = []
+    if row:
+        rows.append(row)
+    rows.append([Button.url("🌐 bali.bike", "https://bali.bike/catalog"),
+                 Button.url("✍️ Бронь / Book", "https://t.me/Tropical_bikes")])
+    st["catalog_rows"] = [[[b.text, b.url] for b in r] for r in rows]
+    sig = json.dumps(st["catalog_rows"]) + CATALOG
+    if not st.get("catalog_id"):
+        m = await bot.send_file(chan, f"{DIR}/banner.jpg", caption=CATALOG, parse_mode="html", buttons=rows)
+        st["catalog_id"], st["catalog_sig"] = m.id, sig
+        save(st)
+        try:
+            await bot.pin_message(chan, m.id, notify=False)
+        except Exception as e:  # noqa: BLE001
+            log.warning("pin: %s", e)
+        log.info("catalog post %s", m.id)
+    elif st.get("catalog_sig") != sig:
+        await bot.edit_message(chan, st["catalog_id"], CATALOG, parse_mode="html", buttons=rows)
+        st["catalog_sig"] = sig
+        save(st)
+        log.info("catalog post updated")
+
+
+async def loop(bot, every=1800):
+    while True:
+        try:
+            await sync(bot)
+        except Exception:  # noqa: BLE001
+            log.exception("sync failed")
+        await asyncio.sleep(every)

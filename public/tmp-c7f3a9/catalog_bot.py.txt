@@ -1,0 +1,55 @@
+# @TropicalBikesCatalogBot: the Tropical Bikes catalog.
+# - keeps the catalog channel in sync with bali.bike (channel_sync, every 30 min);
+# - private chat: any message -> forwards the pinned catalog post from the channel (buttons kept);
+# - inline mode: "@TropicalBikesCatalogBot " in any chat offers the catalog post.
+import asyncio
+import logging
+import os
+import sys
+
+sys.path.insert(0, "/opt/tropical-catalog")
+from telethon import Button, TelegramClient, events  # noqa: E402
+
+import channel_sync as cs  # noqa: E402
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                    handlers=[logging.FileHandler("/opt/tropical-catalog/bot.log"), logging.StreamHandler()])
+logging.getLogger("telethon").setLevel(logging.WARNING)
+log = logging.getLogger("catalog")
+
+TOKEN = open("/opt/tropical-catalog/token").read().strip()
+bot = TelegramClient("/opt/tropical-catalog/catalog_bot", int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
+
+
+def buttons():
+    st = cs.load()
+    return [[Button.url(t, u) for t, u in row] for row in st.get("catalog_rows", [])] or None
+
+
+@bot.on(events.NewMessage(incoming=True, func=lambda e: e.is_private))
+async def on_private(event):
+    st = cs.load()
+    if st.get("catalog_id"):
+        await bot.forward_messages(event.chat_id, st["catalog_id"], st["username"])
+    else:
+        await bot.send_file(event.chat_id, f"{cs.DIR}/banner.jpg", caption=cs.CATALOG, parse_mode="html")
+    log.info("catalog sent to %s", event.chat_id)
+
+
+@bot.on(events.InlineQuery)
+async def on_inline(event):
+    res = await event.builder.photo(f"{cs.DIR}/banner.jpg", text=cs.CATALOG, parse_mode="html",
+                                    buttons=buttons(), id="catalog")
+    await event.answer([res], cache_time=60)
+    log.info("inline offered")
+
+
+async def main():
+    await bot.start(bot_token=TOKEN)
+    log.info("started as @%s", (await bot.get_me()).username)
+    asyncio.create_task(cs.loop(bot))
+    await bot.run_until_disconnected()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
