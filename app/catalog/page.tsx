@@ -57,8 +57,11 @@ export default function CatalogPage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
-    setLoading(true);
+    // Server data is only for the first paint and crawlers; always refresh in the browser
+    // so the full, current list of scooters is shown.
+    const background = skipFirstLoad.current;
+    skipFirstLoad.current = false;
+    if (!background) setLoading(true);
     setError(null);
     Promise.all([endpoints.scooters({}, locale), endpoints.scooterTypes(locale)])
       .then(([scootersRes, typesRes]) => {
@@ -73,6 +76,7 @@ export default function CatalogPage() {
       })
       .catch(() => {
         if (cancelled) return;
+        if (background) return;
         const fallback = fallbackScooters();
         setScooters(fallback);
         setCategories(deriveFallbackCategories(fallback));

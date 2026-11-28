@@ -90,8 +90,10 @@ export default function PricesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    if (skipFirstLoad.current) { skipFirstLoad.current = false; return; }
-    setLoading(true);
+    // Server data is for the first paint and crawlers; refresh in the browser for the full, current list.
+    const background = skipFirstLoad.current;
+    skipFirstLoad.current = false;
+    if (!background) setLoading(true);
     setError(null);
 
     Promise.allSettled([endpoints.pricingRates(), endpoints.scooters({}, locale)])
@@ -100,7 +102,7 @@ export default function PricesPage() {
 
         if (ratesResult.status === 'fulfilled') {
           setRates(ratesResult.value);
-        } else {
+        } else if (!background) {
           const nextError = ratesResult.reason;
           setError(nextError instanceof ApiError ? nextError.message : 'Unable to load prices right now.');
           setRates([]);
@@ -108,7 +110,7 @@ export default function PricesPage() {
 
         if (fleetResult.status === 'fulfilled') {
           setFleet(unwrapList(fleetResult.value).map(mapApiScooter));
-        } else {
+        } else if (!background) {
           setFleet([]);
         }
       })

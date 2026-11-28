@@ -254,13 +254,26 @@ export const getNewsListForPage = cache(async (locale: Locale = 'en') => {
   return unwrapApiList(response);
 });
 
-export const getScootersForPage = cache(async (locale: Locale = 'en') => {
-  const response = await fetchApiJson<Paginated<ApiScooter> | ApiScooter[]>('/scooters/', {
-    lang: locale,
-    query: { page_size: 500 },
-  });
-  return unwrapApiList(response);
-});
+async function fetchAllPages<T>(path: string, lang: string): Promise<T[]> {
+  const items: T[] = [];
+  const seen = new Set<string>();
+  let next: string | null = path;
+  let first = true;
+  while (next && !seen.has(next) && seen.size < 50) {
+    seen.add(next);
+    const response: Paginated<T> | T[] = await fetchApiJson<Paginated<T> | T[]>(next, {
+      lang,
+      query: first ? { page_size: 100 } : undefined,
+    });
+    first = false;
+    if (Array.isArray(response)) { items.push(...response); break; }
+    items.push(...(response.results || []));
+    next = response.next || null;
+  }
+  return items;
+}
+
+export const getScootersForPage = cache(async (locale: Locale = 'en') => fetchAllPages<ApiScooter>('/scooters/', locale));
 
 export const getScooterTypesForPage = cache(async (locale: Locale = 'en') => {
   const response = await fetchApiJson<Paginated<ApiVehicleType> | ApiVehicleType[]>('/scooter-types/', {
