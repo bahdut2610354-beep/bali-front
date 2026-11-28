@@ -1,0 +1,44 @@
+# Adds DELETE /api/v1/profile/ (account deletion for App Store 5.1.1(v) / Google Play).
+# The client account is anonymized and deactivated; booking records stay for accounting.
+import re, shutil, subprocess, sys, time
+p = sys.argv[1]
+s = open(p).read()
+if "def delete(self, request" in s[s.index("class ProfileView"):s.index("class ProfileView") + 3000]:
+    print("already patched"); sys.exit(0)
+shutil.copy(p, p + ".bak-acctdel-" + time.strftime("%Y%m%d%H%M"))
+i = s.index("class ProfileView")
+j = s.index("\n        return (\n            User.objects", i)
+j = s.index(".get(pk=self.request.user.pk)\n        )\n", j) + len(".get(pk=self.request.user.pk)\n        )\n")
+add = '''
+    def delete(self, request, *args, **kwargs):
+        """Client deletes own account: personal data is erased, login disabled, bookings kept."""
+        u = request.user
+        if u.is_staff or u.is_superuser or getattr(u, 'role', 'client') != 'client':
+            return Response({'detail': 'Staff accounts cannot be deleted here.'}, status=status.HTTP_400_BAD_REQUEST)
+        UserProfile.objects.filter(user=u).delete()
+        u.email = f'deleted-{u.pk}@deleted.invalid'
+        u.username = f'deleted-{u.pk}'
+        u.full_name = ''
+        u.first_name = ''
+        u.last_name = ''
+        u.phone = None
+        u.is_active = False
+        u.set_unusable_password()
+        u.save()
+        try:
+            from rest_framework_simplejwt.token_blacklist.models import OutstandingToken, BlacklistedToken
+            for t in OutstandingToken.objects.filter(user=u):
+                BlacklistedToken.objects.get_or_create(token=t)
+        except Exception:
+            pass
+        try:
+            from notifications.models import UserDevice
+            UserDevice.objects.filter(user=u).delete()
+        except Exception:
+            pass
+        return Response(status=status.HTTP_204_NO_CONTENT)
+'''
+s = s[:j] + add + s[j:]
+open(p, "w").write(s)
+r = subprocess.run([sys.executable, "-m", "py_compile", p], capture_output=True, text=True)
+print("compile:", r.returncode, r.stderr[:300])

@@ -10,6 +10,7 @@ import SiteHeader from '@/components/SiteHeader';
 import { ApiError } from '@/lib/api';
 import { ApiChatMessage, ApiChatThread, endpoints, unwrapList } from '@/lib/endpoints';
 import { useAuth } from '@/lib/i18n/AuthProvider';
+import DeleteAccount from '@/components/DeleteAccount';
 import { formatCurrencyAmount, useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { PageTitleSync, usePagePath } from '@/lib/usePageSettings';
@@ -376,9 +377,12 @@ function ProfilePageContent() {
                 </div>
 
                 {/* Sign out */}
-                <button onClick={() => signOut()} className="br-btn br-btn-outline dark" style={{ flexShrink: 0, alignSelf: 'flex-start' }}>
-                  {t.nav.logout}
-                </button>
+                <div style={{ flexShrink: 0, alignSelf: 'flex-start', display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+                  <button onClick={() => signOut()} className="br-btn br-btn-outline dark">
+                    {t.nav.logout}
+                  </button>
+                  <DeleteAccount />
+                </div>
               </div>
 
               {/* Stats strip */}

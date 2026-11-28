@@ -13,7 +13,7 @@ const PREVIEW_COOKIE = 'bb_preview';
 const ROUTE_PATH_HEADER = 'x-site-path';
 
 /** Pages with personal data: never cached by the browser or a proxy. */
-const PRIVATE_PATHS = ['/profile', '/booking', '/payment', '/login', '/register'];
+const PRIVATE_PATHS = ['/profile', '/booking', '/payment', '/login', '/register', '/delete-account'];
 
 /** Public pages are the same for every visitor, so browsers may reuse them for 10 minutes. */
 const PUBLIC_PAGE_MAX_AGE = 600;
