@@ -1,0 +1,68 @@
+# @TropicalBikesCatalogBot: sends the Tropical Bikes catalog (banner, text, model buttons).
+# Private chat: any message -> catalog. Inline mode: "@TropicalBikesCatalogBot" in any chat
+# offers the catalog in Russian and English (used by Artur and by the client bots).
+import asyncio
+import logging
+import os
+import sys
+
+sys.path.insert(0, "/opt/tropical-catalog")
+from telethon import Button, TelegramClient, events  # noqa: E402
+
+import catalog_content as cc  # noqa: E402
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s",
+                    handlers=[logging.FileHandler("/opt/tropical-catalog/bot.log"), logging.StreamHandler()])
+log = logging.getLogger("catalog")
+
+TOKEN = open("/opt/tropical-catalog/token").read().strip()
+API_ID = int(os.environ["TG_API_ID"])
+API_HASH = os.environ["TG_API_HASH"]
+
+bot = TelegramClient("/opt/tropical-catalog/catalog_bot", API_ID, API_HASH)
+
+
+def buttons(lang):
+    return [[Button.url(label, url) for label, url in row] for row in cc.rows(lang)]
+
+
+async def send_catalog(chat, lang):
+    await bot.send_file(chat, cc.BANNER_FILE, caption=cc.TEXT[lang], parse_mode="html", buttons=buttons(lang))
+
+
+@bot.on(events.NewMessage(incoming=True, func=lambda e: e.is_private))
+async def on_private(event):
+    sender = await event.get_sender()
+    text = (event.raw_text or "").lower()
+    if "english" in text or text.startswith("/en"):
+        lang = "en"
+    elif "рус" in text or text.startswith("/ru"):
+        lang = "ru"
+    else:
+        lang = cc.lang_of(getattr(sender, "lang_code", None))
+    await send_catalog(event.chat_id, lang)
+    log.info("catalog sent to %s (%s)", event.chat_id, lang)
+
+
+@bot.on(events.InlineQuery)
+async def on_inline(event):
+    q = (event.text or "").lower()
+    order = ["en", "ru"] if q.startswith("en") else ["ru", "en"]
+    results = []
+    for lang in order:
+        results.append(await event.builder.photo(
+            cc.BANNER_FILE, text=cc.TEXT[lang], parse_mode="html", buttons=buttons(lang), id=f"catalog-{lang}",
+        ))
+        log.info("inline offered %s", lang)
+    await event.answer(results, cache_time=300)
+
+
+async def main():
+    await bot.start(bot_token=TOKEN)
+    me = await bot.get_me()
+    log.info("started as @%s", me.username)
+    await bot.run_until_disconnected()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,87 @@
+# Tropical Bikes catalog: one source of text and links for the Telegram catalog bot
+# and for the client bots (Telegram, WhatsApp, MAX).
+BANNER_URL = "https://bali.bike/tg-catalog-banner.jpg"
+BANNER_FILE = "/opt/tropical-catalog/banner.jpg"
+SITE = "https://bali.bike"
+BOOK_TG = "https://t.me/Tropical_bikes"
+
+# (button label, catalog search query)
+MODELS = [
+    ("XMAX 250", "XMAX"),
+    ("ADV 160", "ADV"),
+    ("PCX 160", "PCX"),
+    ("NMAX Turbo", "Turbo"),
+    ("NMAX Neo S", "Neo S"),
+    ("Grand Filano", "Filano"),
+    ("Fazzio", "Fazzio"),
+    ("Aerox", "Aerox"),
+    ("Vario 160", "Vario"),
+    ("Stylo 160", "Stylo"),
+]
+
+
+def model_url(q, lang):
+    from urllib.parse import quote
+    return f"{SITE}{'/ru' if lang == 'ru' else ''}/catalog?q={quote(q)}"
+
+
+TEXT = {
+    "ru": (
+        "<b>Tropical Bikes - аренда скутеров на Бали</b>\n"
+        "Офис: Sunset Road 39B, Семиньяк\n\n"
+        "• <b>Байки 2026 года</b>, свежее обслуживание\n"
+        "• <b>В комплекте:</b> 2 шлема, дождевик, держатель телефона\n"
+        "• <b>Бесплатная доставка</b> в Семиньяк, Кута, Чангу\n"
+        "• <b>Поддержка 24/7</b>, без лимита пробега\n\n"
+        "<b>Цены за месяц:</b> Fazzio 1,6 млн · Vario 1,9 млн · Filano и Stylo 2 млн · "
+        "PCX от 2,2 млн · NMAX от 2,3 млн · ADV от 2,5 млн · XMAX 4,5 млн IDR\n\n"
+        "Нажмите на модель - откроются фото, цены и свободные даты 👇"
+    ),
+    "en": (
+        "<b>Tropical Bikes - scooter rental in Bali</b>\n"
+        "Office: Sunset Road 39B, Seminyak\n\n"
+        "• <b>2026 bikes</b>, freshly serviced\n"
+        "• <b>Included:</b> 2 helmets, raincoat, phone holder\n"
+        "• <b>Free delivery</b> to Seminyak, Kuta, Canggu\n"
+        "• <b>24/7 support</b>, no mileage limit\n\n"
+        "<b>Monthly prices:</b> Fazzio 1.6M · Vario 1.9M · Filano and Stylo 2M · "
+        "PCX from 2.2M · NMAX from 2.3M · ADV from 2.5M · XMAX 4.5M IDR\n\n"
+        "Tap a model to see photos, prices and free dates 👇"
+    ),
+}
+
+LABELS = {
+    "ru": {"all": "📅 Весь каталог и свободные даты", "book": "✍️ Забронировать в Telegram"},
+    "en": {"all": "📅 Full catalog and free dates", "book": "✍️ Book in Telegram"},
+}
+
+
+def lang_of(code):
+    return "ru" if (code or "").lower()[:2] in ("ru", "uk", "be", "kk") else "en"
+
+
+def rows(lang):
+    """Button rows as (label, url) pairs: models two per row, then catalog and booking."""
+    out, row = [], []
+    for label, q in MODELS:
+        row.append((label, model_url(q, lang)))
+        if len(row) == 2:
+            out.append(row)
+            row = []
+    if row:
+        out.append(row)
+    out.append([(LABELS[lang]["all"], f"{SITE}{'/ru' if lang == 'ru' else ''}/catalog")])
+    out.append([(LABELS[lang]["book"], BOOK_TG)])
+    return out
+
+
+def plain(lang):
+    """Catalog for messengers without buttons (WhatsApp, MAX): text with links."""
+    import re
+    t = re.sub(r"</?b>", "*", TEXT[lang]).replace("👇", "")
+    lines = [t.strip(), ""]
+    for label, q in MODELS:
+        lines.append(f"{label}: {model_url(q, lang)}")
+    lines.append("")
+    lines.append(("Весь каталог: " if lang == "ru" else "Full catalog: ") + f"{SITE}{'/ru' if lang == 'ru' else ''}/catalog")
+    return "\n".join(lines)
