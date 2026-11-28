@@ -24,17 +24,19 @@ async def raw(pw, lang, vw, vh):
     try:
         await btn.first.click(timeout=8000); await p.wait_for_load_state("networkidle")
     except Exception as e: print("nobtn", e)
-    await p.mouse.wheel(0, 700); await snap("4calendar")
-    await p.goto(f"https://bali.bike{pre}?app=1", wait_until="networkidle"); await p.mouse.wheel(0, 2600); await snap("5home2")
+    await p.mouse.wheel(0, 1250); await snap("4calendar")
+    await p.mouse.wheel(0, 1100); await snap("5form")
     await b.close(); return shots
 def frame_html(img, cap, W, H):
     d = base64.b64encode(open(img, "rb").read()).decode()
     cap = cap.replace("\n", "<br>")
-    return f"""<html><body style="margin:0;width:{W}px;height:{H}px;overflow:hidden;background:linear-gradient(180deg,#0f2a1d 0%,#173d2a 55%,#FAFAF5 55%);font-family:Inter,Arial,sans-serif">
-<div style="padding:{int(H*0.05)}px {int(W*0.07)}px 0;color:#fff;font-weight:900;font-size:{int(W*0.083)}px;line-height:1.08;letter-spacing:-0.02em">{cap}</div>
-<div style="position:absolute;left:{int(W*0.11)}px;right:{int(W*0.11)}px;top:{int(H*0.21)}px;bottom:-{int(H*0.05)}px;border-radius:{int(W*0.07)}px;overflow:hidden;border:{int(W*0.018)}px solid #0A0A0F;box-shadow:0 30px 80px rgba(0,0,0,.45);background:#000">
-<img src="data:image/png;base64,{d}" style="width:100%;display:block"></div>
-<div style="position:absolute;left:{int(W*0.07)}px;top:{int(H*0.05)+int(W*0.083*2.35)}px;width:{int(W*0.14)}px;height:{int(W*0.014)}px;background:#FFD700;border-radius:9px"></div>
+    pad = int(W*0.07)
+    return f"""<html><body style="margin:0;width:{W}px;height:{H}px;overflow:hidden;background:linear-gradient(180deg,#0f2a1d 0%,#173d2a 50%,#FAFAF5 50%);font-family:Inter,Arial,sans-serif;display:flex;flex-direction:column;align-items:center">
+<div style="align-self:stretch;padding:{int(H*0.045)}px {pad}px {int(H*0.03)}px;color:#fff;font-weight:900;font-size:{int(W*0.08)}px;line-height:1.08;letter-spacing:-0.02em">{cap}
+<div style="margin-top:{int(W*0.03)}px;width:{int(W*0.14)}px;height:{int(W*0.014)}px;background:#FFD700;border-radius:9px"></div></div>
+<div style="flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;width:100%">
+<div style="height:96%;border-radius:{int(W*0.07)}px;overflow:hidden;border:{int(W*0.018)}px solid #0A0A0F;box-shadow:0 30px 80px rgba(0,0,0,.45);background:#000;line-height:0">
+<img src="data:image/png;base64,{d}" style="height:100%;display:block"></div></div>
 </body></html>"""
 async def main():
     async with async_playwright() as pw:
