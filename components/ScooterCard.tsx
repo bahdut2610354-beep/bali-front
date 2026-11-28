@@ -59,7 +59,7 @@ export default function ScooterCard({ s, dark = false, large = false }: { s: Dis
               height: '100%',
               objectFit: 'contain',
               objectPosition: s.imageObjectPosition || '50% bottom',
-              padding: large ? '24px 20px 30px' : '18px 16px 24px',
+              padding: s.availableFrom ? (large ? '46px 20px 26px' : '40px 16px 20px') : (large ? '24px 20px 30px' : '18px 16px 24px'),
               transition: 'transform 600ms var(--br-easing)',
               filter: dark
                 ? 'drop-shadow(0 26px 18px rgba(0,0,0,0.36))'
@@ -83,7 +83,7 @@ export default function ScooterCard({ s, dark = false, large = false }: { s: Dis
             pointerEvents: 'none',
           }}
         />
-        <div style={{ position: 'absolute', top: 14, right: 14 }}>
+        <div style={{ position: 'absolute', top: 8, right: 10, zIndex: 2 }}>
           {s.availableFrom ? <AvailabilityChip date={s.availableFrom} locale={locale} /> : <BRChip status={s.status} />}
         </div>
         <div style={{ position: 'absolute', bottom: 14, left: 14, background: '#FFD700', color: '#000', fontFamily: 'var(--br-mono)', fontSize: 12, padding: '5px 10px', letterSpacing: '0.12em', borderRadius: 4, boxShadow: '0 4px 12px -4px rgba(0,0,0,0.3)' }}>
@@ -118,7 +118,7 @@ export default function ScooterCard({ s, dark = false, large = false }: { s: Dis
         <div style={{ marginTop: 'auto', paddingTop: 18 }}>
           {isAvail ? (
             <div className="br-btn br-btn-primary br-scooter-card-cta" style={{ width: '100%', padding: '14px', display: 'flex', justifyContent: 'center', minHeight: 48 }}>
-              <span {...marker('catalog.reserve')}>{t.catalog.reserve}</span> <span aria-hidden>→</span>
+              <span {...marker('catalog.reserve')}>{t.catalog.reserve.replace(/\s*→\s*$/, '')}</span> <span aria-hidden>→</span>
             </div>
           ) : (
             <div className="br-mono" style={{ width: '100%', padding: '14px', textAlign: 'center', fontSize: 12, letterSpacing: '0.14em', color: sub, border: `1px dashed ${dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'}`, borderRadius: 999 }}>
