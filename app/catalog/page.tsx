@@ -29,10 +29,13 @@ function deriveFallbackCategories(scooters: DisplayScooter[]): ApiVehicleType[] 
     });
 }
 
-function CatalogQuery({ onChange }: { onChange: (type: string) => void }) {
+function CatalogQuery({ onChange, onSearch }: { onChange: (type: string) => void; onSearch: (q: string) => void }) {
   const searchParams = useSearchParams();
   const type = searchParams.get('type')?.trim().toLowerCase() || 'all';
+  // ?q=xmax opens the catalog already filtered by model (links from the Telegram catalog).
+  const q = searchParams.get('q')?.trim() || '';
   useEffect(() => { onChange(type); }, [type, onChange]);
+  useEffect(() => { if (q) onSearch(q); }, [q, onSearch]);
   return null;
 }
 
@@ -125,7 +128,7 @@ export default function CatalogPage() {
 
   return (
     <div style={{ background: bg, color: fg, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Suspense fallback={null}><CatalogQuery onChange={onQueryChange} /></Suspense>
+      <Suspense fallback={null}><CatalogQuery onChange={onQueryChange} onSearch={setSearch} /></Suspense>
       <PageTitleSync pageKey="catalog" />
       <SiteHeader />
 
