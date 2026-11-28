@@ -19,9 +19,11 @@ workflows:
       events: [push]
       branch_patterns:
         - pattern: main
-      when:
-        changeset:
-          includes: ["mobile/**"]
+          include: true
+          source: true
+    when:
+      changeset:
+        includes: ["mobile/**"]
     scripts:
       - name: Install and sync
         script: |
