@@ -33,7 +33,8 @@ function CatalogQuery({ onChange, onSearch }: { onChange: (type: string) => void
   const searchParams = useSearchParams();
   const type = searchParams.get('type')?.trim().toLowerCase() || 'all';
   // ?q=xmax opens the catalog already filtered by model (links from the Telegram catalog).
-  const q = searchParams.get('q')?.trim() || '';
+  // Inside Telegram the catalog opens as a Mini App: t.me/<bot>/<app>?startapp=Neo_S arrives as tgWebAppStartParam.
+  const q = (searchParams.get('q') || searchParams.get('tgWebAppStartParam') || '').replace(/_/g, ' ').trim();
   useEffect(() => { onChange(type); }, [type, onChange]);
   useEffect(() => { if (q) onSearch(q); }, [q, onSearch]);
   return null;
