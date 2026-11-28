@@ -1,0 +1,13 @@
+import asyncio
+from playwright.async_api import async_playwright
+async def main():
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch(); p = await b.new_page(viewport={"width": 1024, "height": 500})
+        await p.goto("https://bali.bike/tg-catalog-banner-en.jpg", wait_until="load")
+        await p.evaluate("""() => { const src = location.href; document.body.innerHTML = '';
+          document.body.style.cssText = 'margin:0;overflow:hidden;background:#0f2a1d';
+          const i = new Image(); i.src = src; i.style.cssText = 'width:1024px;height:500px;object-fit:cover;display:block'; document.body.appendChild(i); }""")
+        await p.wait_for_timeout(1500)
+        await p.screenshot(path="/root/restore/out/store/play_feature.png")
+        await b.close()
+asyncio.run(main())
