@@ -1,0 +1,115 @@
+# Tropical Bikes catalog: one source of text and links for the Telegram catalog bot
+# and for the client bots (Telegram, WhatsApp, MAX).
+# Model links open the catalog as a Telegram Mini App (inside Telegram), filtered by model,
+# with photos, prices and free dates. Links are in the caption itself, because Telegram may
+# hide buttons for recipients who do not have the sender in contacts.
+from urllib.parse import quote
+
+BANNER_FILE = "/opt/tropical-catalog/banner.jpg"
+SITE = "https://bali.bike"
+BOT = "TropicalBikesCatalogBot"
+APP = {"ru": "catalog", "en": "catalog_en"}
+BOOK_TG = "https://t.me/Tropical_bikes"
+
+# (label, catalog search, monthly price in millions IDR as shown to clients)
+MODELS = [
+    ("Fazzio Hybrid", "Fazzio", {"ru": "1,6 млн", "en": "1.6M"}),
+    ("Vario 160", "Vario", {"ru": "1,9 млн", "en": "1.9M"}),
+    ("Grand Filano", "Filano", {"ru": "2 млн", "en": "2M"}),
+    ("Stylo 160", "Stylo", {"ru": "2 млн", "en": "2M"}),
+    ("PCX 160", "PCX", {"ru": "от 2,2 млн", "en": "from 2.2M"}),
+    ("Aerox Alpha", "Aerox", {"ru": "2,2 млн", "en": "2.2M"}),
+    ("NMAX Neo S", "Neo_S", {"ru": "2,3 млн", "en": "2.3M"}),
+    ("ADV 160", "ADV", {"ru": "от 2,5 млн", "en": "from 2.5M"}),
+    ("NMAX Turbo", "Turbo", {"ru": "2,7 млн", "en": "2.7M"}),
+    ("XMAX 250", "XMAX", {"ru": "4,5 млн", "en": "4.5M"}),
+]
+
+
+def tg_url(q, lang):
+    """Opens the catalog inside Telegram (Mini App), filtered by model."""
+    base = f"https://t.me/{BOT}/{APP[lang]}"
+    return f"{base}?startapp={q}" if q else base
+
+
+def site_url(q, lang):
+    pre = "/ru" if lang == "ru" else ""
+    return f"{SITE}{pre}/catalog" + (f"?q={quote(q.replace('_', ' '))}" if q else "")
+
+
+def model_url(q, lang):
+    return tg_url(q, lang)
+
+
+HEAD = {
+    "ru": (
+        "🌴 <b>Tropical Bikes - аренда скутеров на Бали</b>\n\n"
+        "✅ Байки 2026 года, свежее обслуживание\n"
+        "🪖 2 шлема, дождевик, держатель телефона\n"
+        "🚚 Бесплатная доставка: Семиньяк, Кута, Чангу\n"
+        "🛟 Поддержка 24/7, без лимита пробега\n"
+        "📍 Офис: Sunset Road 39B, Семиньяк\n\n"
+        "<b>Модели и цены за месяц, IDR</b>\n"
+        "<i>Нажмите на модель - фото, цены и свободные даты:</i>\n"
+    ),
+    "en": (
+        "🌴 <b>Tropical Bikes - scooter rental in Bali</b>\n\n"
+        "✅ 2026 bikes, freshly serviced\n"
+        "🪖 2 helmets, raincoat, phone holder\n"
+        "🚚 Free delivery: Seminyak, Kuta, Canggu\n"
+        "🛟 24/7 support, no mileage limit\n"
+        "📍 Office: Sunset Road 39B, Seminyak\n\n"
+        "<b>Models and monthly prices, IDR</b>\n"
+        "<i>Tap a model for photos, prices and free dates:</i>\n"
+    ),
+}
+FOOT = {
+    "ru": '\n📅 <a href="{all}">Весь каталог и свободные даты</a>\n✍️ <a href="{book}">Забронировать в Telegram</a>',
+    "en": '\n📅 <a href="{all}">Full catalog and free dates</a>\n✍️ <a href="{book}">Book in Telegram</a>',
+}
+LABELS = {
+    "ru": {"all": "📅 Весь каталог", "book": "✍️ Забронировать"},
+    "en": {"all": "📅 Full catalog", "book": "✍️ Book now"},
+}
+
+
+def caption(lang, url=model_url):
+    lines = [HEAD[lang]]
+    for label, q, price in MODELS:
+        lines.append(f'🛵 <a href="{url(q, lang)}"><b>{label}</b></a> - {price[lang]}')
+    lines.append(FOOT[lang].format(all=url("", lang), book=BOOK_TG))
+    return "\n".join(lines)
+
+
+TEXT = {lang: caption(lang) for lang in ("ru", "en")}
+
+
+def lang_of(code):
+    return "ru" if (code or "").lower()[:2] in ("ru", "uk", "be", "kk") else "en"
+
+
+def rows(lang):
+    """Button rows (label, url): models two per row, then full catalog and booking."""
+    out, row = [], []
+    for label, q, _ in MODELS:
+        row.append((label, model_url(q, lang)))
+        if len(row) == 2:
+            out.append(row)
+            row = []
+    if row:
+        out.append(row)
+    out.append([(LABELS[lang]["all"], model_url("", lang)), (LABELS[lang]["book"], BOOK_TG)])
+    return out
+
+
+def plain(lang):
+    """Catalog for WhatsApp and MAX (no buttons, no Telegram links): text with site links."""
+    import re
+    head = re.sub(r"</?[bi]>", "", HEAD[lang]).replace("<b>", "")
+    head = re.sub(r"🌴 (.+)", r"🌴 *\1*", head, count=1)
+    lines = [head.rstrip(":\n") + ":", ""]
+    for label, q, price in MODELS:
+        lines.append(f"🛵 *{label}* - {price[lang]}\n{site_url(q, lang)}")
+    lines.append("")
+    lines.append(("📅 Весь каталог: " if lang == "ru" else "📅 Full catalog: ") + site_url("", lang))
+    return "\n".join(lines)
