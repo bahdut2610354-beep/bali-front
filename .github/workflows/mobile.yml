@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ["mobile/**", ".github/workflows/mobile.yml"]
 
+permissions:
+  contents: write
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -30,12 +33,18 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug bundleRelease
-      - uses: actions/upload-artifact@v4
+      - name: Collect files
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/tropical-bikes-debug.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/out/tropical-bikes-${{ github.run_number }}-unsigned.aab"
+      # The release AAB is unsigned here; it is signed with the upload key outside CI (no keys in GitHub).
+      - uses: softprops/action-gh-release@v2
         with:
-          name: android
-          path: |
-            mobile/android/app/build/outputs/apk/debug/*.apk
-            mobile/android/app/build/outputs/bundle/release/*.aab
+          tag_name: mobile-${{ github.run_number }}
+          name: Mobile build ${{ github.run_number }}
+          prerelease: true
+          files: ${{ runner.temp }}/out/*
 
   ios:
     runs-on: macos-15
