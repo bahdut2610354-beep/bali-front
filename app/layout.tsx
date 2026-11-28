@@ -56,32 +56,26 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           rel="stylesheet"
         />
 
-        {/* Google Analytics 4 + Google Ads */}
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}`}
-        />
+        {/* Google Analytics 4 + Google Ads + Tag Manager. Not loaded inside the mobile app
+            (no cross-app tracking there, so the App Store / Play privacy labels stay "no tracking"). */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GOOGLE_ANALYTICS_ID}');
-              gtag('config', '${GOOGLE_ADS_ID}');
-            `,
-          }}
-        />
-
-        {/* Google Tag Manager */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-              })(window,document,'script','dataLayer','${GOOGLE_TAG_MANAGER_ID}');
+              (function(){
+                var w=window,d=document,inApp=false;
+                try{inApp=!!(w.Capacitor&&w.Capacitor.isNativePlatform&&w.Capacitor.isNativePlatform())||/[?&]app=1/.test(location.search)||sessionStorage.getItem('tb_app')==='1';if(inApp)sessionStorage.setItem('tb_app','1');}catch(e){}
+                w.__tbInApp=inApp;
+                if(inApp)return;
+                w.dataLayer=w.dataLayer||[];
+                w.gtag=function(){w.dataLayer.push(arguments);};
+                w.gtag('js',new Date());
+                w.gtag('config','${GOOGLE_ANALYTICS_ID}');
+                w.gtag('config','${GOOGLE_ADS_ID}');
+                function add(src){var j=d.createElement('script');j.async=true;j.src=src;d.head.appendChild(j);}
+                add('https://www.googletagmanager.com/gtag/js?id=${GOOGLE_ANALYTICS_ID}');
+                w.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+                add('https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_MANAGER_ID}');
+              })();
             `,
           }}
         />
