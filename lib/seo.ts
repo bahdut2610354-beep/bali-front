@@ -313,6 +313,10 @@ export function getBuildDate() {
   return process.env.NEXT_PUBLIC_BUILD_DATE || new Date().toISOString();
 }
 
+function isNotFoundError(error: unknown) {
+  return error instanceof Error && /\b404\b/.test(error.message);
+}
+
 function buildRobots(index: boolean): NonNullable<Metadata['robots']> {
   if (!index) {
     return {
@@ -428,12 +432,14 @@ export async function buildNewsArticleMetadata(slug: string, canonicalPath?: str
       },
       robots: buildRobots(true),
     };
-  } catch {
+  } catch (error) {
+    // noindex only when the article really does not exist; a slow or failing API must not
+    // put live articles under noindex (Google Search Console flagged sitemap pages, 30.11).
     return buildManagedPageMetadata('news', {
       canonicalPath: canonicalPath || joinPagePath(pageSettings.news.path, slug),
       title: `News Article · ${SITE_NAME}`,
       description: PAGE_DESCRIPTION_MAP.news,
-      index: false,
+      index: !isNotFoundError(error),
     });
   }
 }
@@ -475,14 +481,14 @@ export async function buildScooterMetadata(idOrSlug: string): Promise<Metadata> 
       },
       robots: buildRobots(true),
     };
-  } catch {
+  } catch (error) {
     return {
       title: `Scooter Rental · ${SITE_NAME}`,
       description: PAGE_DESCRIPTION_MAP.catalog,
       alternates: {
         canonical: localizePath(`/scooter/${idOrSlug}`, locale),
       },
-      robots: buildRobots(false),
+      robots: buildRobots(!isNotFoundError(error)),
     };
   }
 }
