@@ -1,3 +1,0 @@
-<!doctype html><meta charset="utf-8"><script>
-(async()=>{const names=decodeURIComponent(location.hash.slice(1)).split(',');for(const n of names){try{const r=await fetch(n);const b=await r.arrayBuffer();parent.postMessage({relay:1,name:n,type:r.headers.get('content-type'),buf:b},'*',[b]);}catch(e){parent.postMessage({relay:1,name:n,err:String(e)},'*');}}})();
-</script>
