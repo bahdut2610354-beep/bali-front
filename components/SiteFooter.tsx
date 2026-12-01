@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BRLogo } from './BR';
 import Breadcrumbs from './Breadcrumbs';
 import { TelegramIcon } from './Icons';
+import AppStoreBadge from './AppStoreBadge';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useSiteContentPreview } from '@/lib/siteContentPreview';
@@ -106,6 +107,9 @@ export default function SiteFooter() {
                 <TelegramIcon size={18} color="#fff" /> <span>Telegram · @Tropical_bikes</span>
               </a>
             ) : null}
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <AppStoreBadge />
           </div>
           {extraSocials.length ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>

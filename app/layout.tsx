@@ -29,6 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: '/logo1.svg',
     },
     manifest: '/manifest.webmanifest',
+    itunes: { appId: '6840342460' },
     other: {
       HandheldFriendly: 'true',
       MobileOptimized: 'width',
