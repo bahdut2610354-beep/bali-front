@@ -194,3 +194,21 @@ export function lowestDailyPriceIdr(rates: ApiScooterRentalRate[]): number | nul
   }
   return best ? best.idr : null;
 }
+
+/**
+ * "From Rp …/day" headline: the cheapest daily price among the SHORTEST tariffs (the tier a
+ * 3-day renter actually pays), not a monthly price divided by 30 (Artur 06.12: показывать «от 125 000 в день»).
+ */
+export function lowestShortTermDailyPriceIdr(rates: ApiScooterRentalRate[]): number | null {
+  const valid = rates.filter((r) => r.price_idr != null && Number(r.price_idr) > 0);
+  if (!valid.length) return null;
+  const minDays = Math.min(...valid.map((r) => Number(r.min_days) || 1));
+  let best: number | null = null;
+  for (const rate of valid) {
+    if ((Number(rate.min_days) || 1) !== minDays) continue;
+    const billingDays = Math.max(1, Number(rate.billing_period_days) || 1);
+    const idr = Math.round(Number(rate.price_idr) / billingDays);
+    if (idr > 0 && (best === null || idr < best)) best = idr;
+  }
+  return best;
+}

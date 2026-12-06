@@ -19,7 +19,7 @@ import { resolveHeroVideoUrl } from '@/lib/media';
 import { formatGroupedAmount, useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { endpoints } from '@/lib/endpoints';
-import { lowestDailyPriceIdr } from '@/lib/rentalRates';
+import { lowestShortTermDailyPriceIdr } from '@/lib/rentalRates';
 import {
   DisplayScooter,
   resolveScooterImage,
@@ -207,7 +207,7 @@ export default function LandingPage({ reviews }: { reviews?: ReactNode } = {}) {
   useEffect(() => {
     let cancelled = false;
     endpoints.pricingRates()
-      .then((rates) => { if (!cancelled) setLowestRateIdr(lowestDailyPriceIdr(rates)); })
+      .then((rates) => { if (!cancelled) setLowestRateIdr(lowestShortTermDailyPriceIdr(rates)); })
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);

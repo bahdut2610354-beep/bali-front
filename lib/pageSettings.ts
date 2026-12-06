@@ -37,7 +37,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Main landing page and brand homepage.',
     defaultPath: '/',
     defaultTitles: {
-      en: 'TROPICAL BIKES · Premium scooter rental in Bali',
+      en: 'Scooter Rental Bali with Free Delivery - Bike & Moped Hire · TROPICAL BIKES',
       ru: 'Аренда байков и скутеров на Бали с доставкой · TROPICAL BIKES',
       zh: 'TROPICAL BIKES · 巴厘岛高端摩托车租赁',
       id: 'TROPICAL BIKES · Sewa skuter premium di Bali',
@@ -51,7 +51,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Fleet list with filters and scooter cards.',
     defaultPath: '/catalog',
     defaultTitles: {
-      en: 'Catalog · TROPICAL BIKES',
+      en: 'Scooters & Bikes for Rent in Bali: NMAX, PCX, ADV, XMAX · TROPICAL BIKES',
       ru: 'Байки и скутеры в аренду на Бали: NMAX, PCX, ADV, XMAX · TROPICAL BIKES',
       zh: '目录 · TROPICAL BIKES',
       id: 'Katalog · TROPICAL BIKES',
@@ -65,7 +65,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Pricing overview and rate comparison page.',
     defaultPath: '/prices',
     defaultTitles: {
-      en: 'Prices · TROPICAL BIKES',
+      en: 'Scooter Rental Bali Prices: Daily, Weekly, Monthly · TROPICAL BIKES',
       ru: 'Сколько стоит аренда байка на Бали: цены на скутеры · TROPICAL BIKES',
       zh: '价格 · TROPICAL BIKES',
       id: 'Harga · TROPICAL BIKES',
@@ -79,7 +79,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Process, trust, delivery, and CTA page.',
     defaultPath: '/how-it-works',
     defaultTitles: {
-      en: 'How It Works · TROPICAL BIKES',
+      en: 'How to Rent a Scooter in Bali: Licence, Deposit, Delivery · TROPICAL BIKES',
       ru: 'Как арендовать байк на Бали: документы, права, доставка · TROPICAL BIKES',
       zh: '运作方式 · TROPICAL BIKES',
       id: 'Cara Kerja · TROPICAL BIKES',
@@ -93,7 +93,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Delivery zones and map page.',
     defaultPath: '/locations',
     defaultTitles: {
-      en: 'Locations · TROPICAL BIKES',
+      en: 'Scooter Rental in Canggu, Seminyak, Kuta, Uluwatu & Ubud · TROPICAL BIKES',
       ru: 'Аренда байка в Чангу, Семиньяке, Куте и Убуде · TROPICAL BIKES',
       zh: '地点 · TROPICAL BIKES',
       id: 'Lokasi · TROPICAL BIKES',
@@ -107,7 +107,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     description: 'Contact links, support chat, and office address page.',
     defaultPath: '/contacts',
     defaultTitles: {
-      en: 'Contacts · TROPICAL BIKES',
+      en: 'Contact Our Bali Scooter Rental · TROPICAL BIKES',
       ru: 'Контакты проката байков на Бали · TROPICAL BIKES',
       zh: '联系方式 · TROPICAL BIKES',
       id: 'Kontak · TROPICAL BIKES',
@@ -122,7 +122,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/news',
     supportsChildren: true,
     defaultTitles: {
-      en: 'News & Updates · TROPICAL BIKES',
+      en: 'Bali Scooter Rental Guides & Tips · TROPICAL BIKES',
       ru: 'Новости и обновления · TROPICAL BIKES',
       zh: '新闻与动态 · TROPICAL BIKES',
       id: 'Berita & Update · TROPICAL BIKES',

@@ -19,7 +19,7 @@ import { DisplayScooter, mapApiScooter, resolveScooterImage, resolveScooterImage
 import { ApiScooter, ApiScooterRentalRate, endpoints, unwrapList } from '@/lib/endpoints';
 import { formatGroupedAmount, useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
-import { formatBillingLabel, formatRateRange } from '@/lib/rentalRates';
+import { formatBillingLabel, formatRateRange, lowestShortTermDailyPriceIdr } from '@/lib/rentalRates';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { PageTitleSync, usePagePath } from '@/lib/usePageSettings';
 
@@ -193,7 +193,8 @@ export default function PricesPage() {
   const lowestDailyUsd = groups[0]?.minDailyUsd || 0;
   const lowestDailyIdr = groups[0]?.minDailyIdr ?? null;
   const minDailyLabel = lowestDailyIdr != null ? formatPriceIdr(lowestDailyIdr) : formatPrice(lowestDailyUsd);
-  const headlinePrice = loading ? '...' : lowestDailyUsd ? minDailyLabel : '—';
+  const shortTermDailyIdr = lowestShortTermDailyPriceIdr(rates);
+  const headlinePrice = loading ? '...' : shortTermDailyIdr != null ? formatPriceIdr(shortTermDailyIdr) : lowestDailyUsd ? minDailyLabel : '—';
 
   const copy = {
     en: {

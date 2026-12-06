@@ -29,13 +29,13 @@ const INDEXED_PAGE_KEYS = ['home', 'catalog', 'prices', 'how', 'locations', 'con
 const NOINDEX_PAGE_KEYS = ['booking', 'payment', 'login', 'register', 'profile'] as const;
 
 const PAGE_DESCRIPTION_MAP: Record<ManagedPageKey, string> = {
-  home: 'Premium scooter rental in Bali with island-wide delivery, transparent pricing, and 24/7 support.',
-  catalog: 'Browse our Bali scooter fleet, compare models, and choose the right bike for your trip.',
-  prices: 'See scooter rental prices in Bali, compare rates, and find the best option for your stay.',
-  how: 'Learn how TROPICAL BIKES delivery, booking, payments, and support work before your ride starts.',
-  locations: 'Explore delivery areas across Bali and see where your scooter can be brought to you.',
-  contacts: 'Contact TROPICAL BIKES in Bali by WhatsApp, Telegram, support chat, or office address.',
-  news: 'Travel updates, rental tips, and the latest TROPICAL BIKES news from Bali.',
+  home: 'Scooter rental in Bali: 2026 Yamaha NMAX, XMAX, Fazzio, Honda PCX, ADV. Free delivery to Canggu, Seminyak, Kuta and the airport. From IDR 125,000/day.',
+  catalog: 'Scooters and bikes for rent in Bali: 2026 Yamaha NMAX, XMAX, Fazzio, Filano, Honda PCX, ADV, Stylo. Compare models and book online with delivery.',
+  prices: 'Scooter rental prices in Bali: from IDR 125,000 per day, from IDR 1.6 million per month. Daily, weekly and monthly moped hire with no hidden fees.',
+  how: 'How to rent a scooter in Bali: what you need, driving licence rules, deposit, payment and delivery to your villa - step by step.',
+  locations: 'Scooter and bike rental with delivery in Bali: free to Canggu, Seminyak, Kuta, Legian, Jimbaran and the airport; Uluwatu, Sanur, Nusa Dua and Ubud on request.',
+  contacts: 'Contact TROPICAL BIKES scooter rental in Bali: WhatsApp, Telegram and our office at Jl. Sunset Road 39B, Seminyak.',
+  news: 'Bali scooter rental guides: licence and fines, areas, prices, routes and riding tips from TROPICAL BIKES.',
   booking: 'Complete your scooter booking details and confirm your Bali rental.',
   payment: 'Review and complete payment for your Bali scooter rental booking.',
   login: 'Sign in to manage your scooter rental bookings and account details.',
