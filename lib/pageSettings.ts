@@ -38,7 +38,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/',
     defaultTitles: {
       en: 'TROPICAL BIKES · Premium scooter rental in Bali',
-      ru: 'TROPICAL BIKES · Премиальная аренда скутеров на Бали',
+      ru: 'Аренда байков и скутеров на Бали с доставкой · TROPICAL BIKES',
       zh: 'TROPICAL BIKES · 巴厘岛高端摩托车租赁',
       id: 'TROPICAL BIKES · Sewa skuter premium di Bali',
       de: 'TROPICAL BIKES · Premium-Rollerverleih auf Bali',
@@ -52,7 +52,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/catalog',
     defaultTitles: {
       en: 'Catalog · TROPICAL BIKES',
-      ru: 'Каталог · TROPICAL BIKES',
+      ru: 'Байки и скутеры в аренду на Бали: NMAX, PCX, ADV, XMAX · TROPICAL BIKES',
       zh: '目录 · TROPICAL BIKES',
       id: 'Katalog · TROPICAL BIKES',
       de: 'Katalog · TROPICAL BIKES',
@@ -66,7 +66,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/prices',
     defaultTitles: {
       en: 'Prices · TROPICAL BIKES',
-      ru: 'Цены · TROPICAL BIKES',
+      ru: 'Сколько стоит аренда байка на Бали: цены на скутеры · TROPICAL BIKES',
       zh: '价格 · TROPICAL BIKES',
       id: 'Harga · TROPICAL BIKES',
       de: 'Preise · TROPICAL BIKES',
@@ -80,7 +80,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/how-it-works',
     defaultTitles: {
       en: 'How It Works · TROPICAL BIKES',
-      ru: 'Как это работает · TROPICAL BIKES',
+      ru: 'Как арендовать байк на Бали: документы, права, доставка · TROPICAL BIKES',
       zh: '运作方式 · TROPICAL BIKES',
       id: 'Cara Kerja · TROPICAL BIKES',
       de: 'So funktioniert es · TROPICAL BIKES',
@@ -94,7 +94,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/locations',
     defaultTitles: {
       en: 'Locations · TROPICAL BIKES',
-      ru: 'Локации · TROPICAL BIKES',
+      ru: 'Аренда байка в Чангу, Семиньяке, Куте и Убуде · TROPICAL BIKES',
       zh: '地点 · TROPICAL BIKES',
       id: 'Lokasi · TROPICAL BIKES',
       de: 'Standorte · TROPICAL BIKES',
@@ -108,7 +108,7 @@ export const PAGE_SETTINGS_DEFINITIONS: PageSettingDefinition[] = [
     defaultPath: '/contacts',
     defaultTitles: {
       en: 'Contacts · TROPICAL BIKES',
-      ru: 'Контакты · TROPICAL BIKES',
+      ru: 'Контакты проката байков на Бали · TROPICAL BIKES',
       zh: '联系方式 · TROPICAL BIKES',
       id: 'Kontak · TROPICAL BIKES',
       de: 'Kontakt · TROPICAL BIKES',
