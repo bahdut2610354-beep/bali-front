@@ -942,6 +942,9 @@ export const endpoints = {
     api<void>(`/availability-calendar/${id}/`, { method: 'DELETE', auth: true }),
   adminAnalyticsRevenue: (params?: { start_date?: string; end_date?: string }) =>
     api<ApiAnalyticsRevenue>('/admin/analytics/revenue/', { auth: true, query: params }),
+  // Fleet load computed on the server from the operations sheet + bookings + pre-bookings (same source as the bots).
+  adminFleetStats: () =>
+    api<{ available: boolean; date?: string; total?: number; busy?: number; free?: number; free_bikes?: string[]; age_seconds?: number }>('/admin/fleet-stats/', { auth: true }),
   adminAnalyticsFunnel: (params?: { start_date?: string; end_date?: string }) =>
     api<ApiAnalyticsFunnel>('/admin/analytics/funnel/', { auth: true, query: params }),
   adminCustomerProfiles: (params?: { page?: number; search?: string; segment?: number | string; page_size?: number }) =>

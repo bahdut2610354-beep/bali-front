@@ -1138,6 +1138,12 @@ const DYNAMIC_TRANSLATIONS: DynamicRule[] = [
       : `${match[1]} booking berbayar`,
   },
   {
+    pattern: /^By operations sheet and bookings · (\d+) free now · (\d+) on site$/,
+    translate: (match, locale) => locale === 'ru'
+      ? `По таблице Ади, броням и предброням · свободно сейчас ${match[1]} · на сайте ${match[2]}`
+      : `Menurut tabel dan booking · ${match[1]} kosong sekarang · di situs ${match[2]}`,
+  },
+  {
     pattern: /^By operations sheet · (\d+) on site · (\d+) upcoming confirmed · (\d+) overdue$/,
     translate: (match, locale) => locale === 'ru'
       ? `По таблице Ади · на сайте ${match[1]} · ещё ${match[2]} впереди · ${match[3]} не закрыты после срока`

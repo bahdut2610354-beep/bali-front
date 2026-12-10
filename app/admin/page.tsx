@@ -7644,8 +7644,29 @@ function OverviewView({
         .filter((item) => item.status !== 'inactive')
         .reduce((sum, item) => sum + Math.min(blocksNowByVehicle.get(Number(item.id)) || 0, Math.max(Number(item.quantity) || 1, 1)), 0)
     : null;
-  const unitsInUse = busyUnitsNow ?? Math.min(activeBookings.length, fleetUnits);
-  const utilization = fleetUnits ? Math.round((unitsInUse / fleetUnits) * 100) : 0;
+  // Preferred source: server-side fleet stats (operations sheet + bookings + pre-bookings), the same data the bots use.
+  // The catalog quantities above undercount the real fleet, so they are only a fallback.
+  const [fleetStats, setFleetStats] = useState<{ total: number; busy: number; free: number; freeBikes: string[] } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    endpoints.adminFleetStats()
+      .then((res) => {
+        if (!cancelled && res && res.available && Number(res.total) > 0) {
+          setFleetStats({ total: Number(res.total), busy: Number(res.busy) || 0, free: Number(res.free) || 0, freeBikes: res.free_bikes || [] });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const unitsInUse = fleetStats ? fleetStats.busy : (busyUnitsNow ?? Math.min(activeBookings.length, fleetUnits));
+  const fleetTotal = fleetStats ? fleetStats.total : fleetUnits;
+  const utilization = fleetTotal ? Math.round((unitsInUse / fleetTotal) * 100) : 0;
+  const activeValue = fleetStats ? fleetStats.busy : (busyUnitsNow ?? activeBookings.length);
+  const activeHelper = fleetStats
+    ? `By operations sheet and bookings · ${fleetStats.free} free now · ${activeBookings.length} on site`
+    : (busyUnitsNow != null ? `By operations sheet · ${activeBookings.length} on site · ` : '') + `${upcomingBookings.length} upcoming confirmed` + (overdueBookings ? ` · ${overdueBookings} overdue` : '');
   // Средний чек считаем из той же выручки и того же числа броней, что и карточка «Выручка».
   const avgCount = Number(revenue.bookings_count) || paidBookings.length;
   const averageBookingValue = Number(revenue.bookings_count)
@@ -7716,8 +7737,8 @@ function OverviewView({
     <div style={{ overflowY: 'auto', height: '100%', padding: pad }}>
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)', gap: isMobile ? 10 : 16, marginBottom: isMobile ? 16 : 28 }}>
         <StatCard label="Revenue" value={formatMoney(revenue.revenue)} helper={`${revenue.bookings_count} paid bookings`} icon={<DollarIcon size={18} color={A.g700} />} />
-        <StatCard key={`active-bk-${busyUnitsNow ?? "x"}-${activeBookings.length}`} label="Active Bookings" value={String(busyUnitsNow ?? activeBookings.length)} helper={(busyUnitsNow != null ? `By operations sheet · ${activeBookings.length} on site · ` : '') + `${upcomingBookings.length} upcoming confirmed` + (overdueBookings ? ` · ${overdueBookings} overdue` : '')} icon={<ClipboardIcon size={18} color={A.g700} />} />
-        <StatCard key={`fleet-util-${unitsInUse}-${fleetUnits}`} label="Fleet Utilization" value={`${utilization}%`} helper={`${unitsInUse} of ${fleetUnits} units rented now`} icon={<ScooterIcon size={18} color={A.g700} />} />
+        <StatCard key={`active-bk-${activeValue}-${activeBookings.length}`} label="Active Bookings" value={String(activeValue)} helper={activeHelper} icon={<ClipboardIcon size={18} color={A.g700} />} />
+        <StatCard key={`fleet-util-${unitsInUse}-${fleetTotal}`} label="Fleet Utilization" value={`${utilization}%`} helper={`${unitsInUse} of ${fleetTotal} units rented now`} icon={<ScooterIcon size={18} color={A.g700} />} />
         <StatCard label="Average Booking" value={formatMoney(averageBookingValue)} helper={`${avgCount} paid bookings`} icon={<DiamondIcon size={18} color={A.g700} />} />
       </div>
 
