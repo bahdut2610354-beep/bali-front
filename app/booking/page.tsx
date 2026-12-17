@@ -21,6 +21,7 @@ import {
 } from '@/lib/endpoints';
 import { bookingDraftStore } from '@/lib/bookingDraft';
 import { formatAddonPriceType } from '@/lib/addonPricing';
+import { isEsimAddon, esimLabels, toggleWithSingleEsim } from '@/lib/esimAddons';
 import { formatCurrencyAmount, useCurrency } from '@/lib/i18n/CurrencyProvider';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { formatAppliedTariffLabel } from '@/lib/rentalRates';
@@ -115,6 +116,7 @@ function BookingPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<number[]>(parseAddonIds(search.get('addons')));
+  const [esimOpen, setEsimOpen] = useState(false);
 
   const [startDateKey, setStartDateKey] = useState<string>('');
   const [endDateKey, setEndDateKey] = useState<string>('');
@@ -565,18 +567,45 @@ function BookingPageInner() {
               </p>
               {addons.length > 0 ? (
                 <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
-                  {addons.map((addon) => {
+                  {(() => {
+                    const esimList = addons.filter(isEsimAddon);
+                    if (!esimList.length) return null;
+                    const lbl = esimLabels(locale);
+                    const minIdr = Math.min(...esimList.map((a) => addonPriceIdrValue(a) || convertPrice(addonPriceValue(a), 'IDR')));
+                    const picked = esimList.find((a) => selectedAddOnIds.includes(a.id));
+                    return (
+                      <button
+                        key="esim-group"
+                        type="button"
+                        onClick={() => setEsimOpen((v) => !v)}
+                        className="br-booking-addon-option"
+                        aria-expanded={esimOpen}
+                        style={{
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, width: '100%',
+                          textAlign: 'left', padding: '14px 16px', borderRadius: 14,
+                          border: picked ? '1px solid #FFD700' : '1px solid rgba(0,0,0,0.08)',
+                          background: picked ? 'rgba(255,215,0,0.16)' : '#F5F5F5', cursor: 'pointer', order: 1,
+                        }}
+                      >
+                        <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                          <span>{lbl.title}</span>
+                          <span style={{ fontSize: 12, opacity: 0.6 }}>{picked ? getAddonName(picked, locale) : lbl.hint}</span>
+                        </span>
+                        <span className="br-mono" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span>{picked ? fmtIdr(addonPriceIdrValue(picked) || convertPrice(addonPriceValue(picked), 'IDR')) : `${lbl.from} ${fmtIdr(minIdr)}`}</span>
+                          <span style={{ display: 'inline-block', transform: esimOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}>▾</span>
+                        </span>
+                      </button>
+                    );
+                  })()}
+                  {addons.filter((a) => !isEsimAddon(a) || esimOpen).map((addon) => {
                     const selected = selectedAddOnIds.includes(addon.id);
                     return (
                       <button
                         key={addon.id}
                         type="button"
                         onClick={() =>
-                          setSelectedAddOnIds((current) =>
-                            current.includes(addon.id)
-                              ? current.filter((item) => item !== addon.id)
-                              : [...current, addon.id]
-                          )
+                          setSelectedAddOnIds((current) => toggleWithSingleEsim(current, addon.id, addons))
                         }
                         className="br-booking-addon-option"
                         style={{
@@ -584,13 +613,15 @@ function BookingPageInner() {
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: 12,
-                          width: '100%',
+                          width: isEsimAddon(addon) ? 'calc(100% - 16px)' : '100%',
                           textAlign: 'left',
                           padding: '14px 16px',
                           borderRadius: 14,
                           border: selected ? '1px solid #FFD700' : '1px solid rgba(0,0,0,0.08)',
                           background: selected ? 'rgba(255,215,0,0.16)' : '#F5F5F5',
                           cursor: 'pointer',
+                          order: isEsimAddon(addon) ? 2 : 0,
+                          marginLeft: isEsimAddon(addon) ? 16 : 0,
                         }}
                       >
                         <span>{getAddonName(addon, locale)}</span>

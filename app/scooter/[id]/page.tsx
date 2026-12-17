@@ -20,6 +20,7 @@ import {
 import { endpoints, ApiAddon, ApiScooterDetail, unwrapList } from '@/lib/endpoints';
 import { mediaUrl } from '@/lib/api';
 import { formatAddonPriceType } from '@/lib/addonPricing';
+import { isEsimAddon, esimLabels, toggleWithSingleEsim } from '@/lib/esimAddons';
 import { useLocale } from '@/lib/i18n/LocaleProvider';
 import { BR_ADDONS } from '@/lib/data';
 import { BR_SCOOTERS } from '@/lib/data';
@@ -38,6 +39,7 @@ type AddonView = {
   priceIdr?: number;
   price_type?: string;
   priceType?: string;
+  code?: string;
 };
 
 const FALLBACK_TONES = ['sand', 'jungle', 'sunset', 'ocean'];
@@ -92,6 +94,7 @@ export default function ScooterDetailPage() {
     color?: string;
   }>({});
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<number[]>([]);
+  const [esimOpen, setEsimOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [pricingTiers, setPricingTiers] = useState<ApiScooterDetail['pricing_tiers']>([]);
@@ -120,12 +123,12 @@ export default function ScooterDetailPage() {
         setGallery(Array.from(new Set(imgs)));
         setPhotoIdx(0);
         const apiAddons: AddonView[] = (detail.available_addons || []).map((a: ApiAddon) => ({
-          id: a.id, apiId: a.id, name: getAddonName(a, locale), icon: a.icon || 'spark', price: addonPriceValue(a), priceIdr: addonPriceIdrValue(a), price_type: a.price_type, priceType: a.priceType,
+          id: a.id, apiId: a.id, name: getAddonName(a, locale), icon: a.icon || 'spark', price: addonPriceValue(a), priceIdr: addonPriceIdrValue(a), price_type: a.price_type, priceType: a.priceType, code: a.code,
         }));
         if (apiAddons.length === 0) {
           try {
             const all = unwrapList(await endpoints.addons(locale)).map((a) => ({
-              id: a.id, apiId: a.id, name: getAddonName(a, locale), icon: a.icon || 'spark', price: addonPriceValue(a), priceIdr: addonPriceIdrValue(a), price_type: a.price_type, priceType: a.priceType,
+              id: a.id, apiId: a.id, name: getAddonName(a, locale), icon: a.icon || 'spark', price: addonPriceValue(a), priceIdr: addonPriceIdrValue(a), price_type: a.price_type, priceType: a.priceType, code: a.code,
             }));
             setAddons(all);
           } catch {
@@ -202,9 +205,7 @@ export default function ScooterDetailPage() {
   };
 
   function toggleAddOn(addOnId: number) {
-    setSelectedAddOnIds((current) =>
-      current.includes(addOnId) ? current.filter((value) => value !== addOnId) : [...current, addOnId]
-    );
+    setSelectedAddOnIds((current) => toggleWithSingleEsim(current, addOnId, addons as { id: number | string; code?: string }[]));
   }
 
   if (loading) {
@@ -454,17 +455,47 @@ export default function ScooterDetailPage() {
             <div style={{ marginTop: 24 }}>
               <BREyebrow><span {...marker('detail.addonsTitle')}>{t.detail.addonsTitle}</span></BREyebrow>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
-                {addons.map((a) => {
+                {(() => {
+                  const esimList = addons.filter(isEsimAddon);
+                  if (!esimList.length) return null;
+                  const lbl = esimLabels(locale);
+                  const minIdr = Math.min(...esimList.map((a) => a.priceIdr ?? convertPrice(a.price, 'IDR')));
+                  const picked = esimList.find((a) => selectedAddOnIds.includes(Number(a.id)));
+                  return (
+                    <button
+                      key="esim-group"
+                      onClick={() => setEsimOpen((v) => !v)}
+                      aria-expanded={esimOpen}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 12, width: '100%', background: bg, borderRadius: 10,
+                        padding: '10px 14px', border: picked ? '1px solid #FFD700' : '1px solid transparent', cursor: 'pointer',
+                        textAlign: 'left', order: 1,
+                      }}
+                    >
+                      <div style={{ width: 36, height: 36, borderRadius: 8, background: surf, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>📶</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 14, fontWeight: 500 }}>{lbl.title}</div>
+                        <div className="br-mono" style={{ fontSize: 12, color: sub }}>
+                          {picked ? `${picked.name} · Rp ${formatGroupedAmount(picked.priceIdr ?? convertPrice(picked.price, 'IDR'), 0)}` : `${lbl.from} Rp ${formatGroupedAmount(minIdr, 0)}`}
+                        </div>
+                      </div>
+                      <span style={{ display: 'inline-block', transform: esimOpen ? 'rotate(180deg)' : 'none', transition: 'transform .2s', color: fg }}>▾</span>
+                    </button>
+                  );
+                })()}
+                {addons.filter((a) => !isEsimAddon(a) || esimOpen).map((a) => {
                   const selected = selectedAddOnIds.includes(Number(a.id));
                   return (
                     <button
                       key={String(a.id)}
                       onClick={() => toggleAddOn(Number(a.id))}
                       style={{
+                        order: isEsimAddon(a) ? 2 : 0,
+                        marginLeft: isEsimAddon(a) ? 16 : 0,
                         display: 'flex',
                         alignItems: 'center',
                         gap: 12,
-                        width: '100%',
+                        width: isEsimAddon(a) ? 'calc(100% - 16px)' : '100%',
                         background: bg,
                         borderRadius: 10,
                         padding: '10px 14px',
