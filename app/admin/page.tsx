@@ -7691,6 +7691,15 @@ function OverviewView({
       entry.count += 1;
     }
   }
+  // Artur 25.12: the backend sends months with extensions counted in the month they were paid.
+  const serverMonthly = (revenue as unknown as { monthly?: Array<{ month: string; amount: number; count: number }> }).monthly;
+  if (Array.isArray(serverMonthly) && serverMonthly.length) {
+    monthlyMap.forEach((entry, key) => {
+      const s = serverMonthly.find((m) => m.month === key);
+      entry.amount = s ? Number(s.amount) || 0 : 0;
+      entry.count = s ? Number(s.count) || 0 : 0;
+    });
+  }
   const monthlyRevenue = Array.from(monthlyMap.entries()).map(([key, stat], idx, arr) => {
     const [year, month] = key.split('-');
     const prevStat = idx > 0 ? arr[idx - 1][1] : null;
