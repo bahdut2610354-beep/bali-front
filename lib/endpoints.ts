@@ -109,6 +109,7 @@ export type ApiAddon = {
   priceType?: string;
   is_active?: boolean;
   sort_order?: number;
+  stock?: Record<string, { total?: number; out?: number }>;
   image?: string;
   translations?: ApiAddonTranslation[];
 };
@@ -122,6 +123,7 @@ export type AdminAddonPayload = {
   price_type: string;
   is_active: boolean;
   sort_order: number;
+  stock: Record<string, { total?: number; out?: number }>;
 };
 
 export type ApiScooterImage = {
@@ -806,6 +808,8 @@ export const endpoints = {
     api<ApiVehicleModel>('/scooter-models/', { method: 'POST', body, auth: true }),
   scooterAvailability: (id: number | string, params: { year?: number; month?: number; start_date?: string; end_date?: string }) =>
     api<ApiAvailabilityCalendar | { vehicle_id: number; start_date: string; end_date: string; is_available: boolean }>(`/scooters/${id}/availability/`, { query: params }),
+  addonStockFree: (params: { scooter_id: number | string; start?: string; end?: string }) =>
+    api<Record<string, { free: number; total: number; key: string | null }>>('/add-ons/stock-free/', { query: params }),
   scooterRates: (id: number | string) =>
     api<ApiScooterRentalRate[]>(`/scooters/${id}/rates/`),
   pricingRates: (params?: { scooter?: number | string }) =>

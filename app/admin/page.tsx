@@ -2519,6 +2519,57 @@ type CategoryDraft = {
   translations: { language: string; name: string }[];
 };
 
+// 2612: accessory stock per bike model (key = part of bike name, "*" = any bike)
+function AddonStockEditor({ addon }: { addon: ApiAddon }) {
+  type Row = { key: string; total: number; out: number };
+  const toRows = (st?: ApiAddon['stock']): Row[] =>
+    Object.entries(st || {}).map(([key, v]) => ({ key, total: Number(v?.total || 0), out: Number(v?.out || 0) }));
+  const [rows, setRows] = useState<Row[]>(toRows(addon.stock));
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const cell: CSSProperties = { padding: '6px 8px', border: `1px solid ${A.g200}`, borderRadius: 6, fontSize: 13, width: '100%', boxSizing: 'border-box' };
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const stock: Record<string, { total: number; out: number }> = {};
+      rows.filter((r) => r.key.trim()).forEach((r) => {
+        stock[r.key.trim().toUpperCase()] = { total: Math.max(0, r.total), out: Math.max(0, Math.min(r.out, r.total)) };
+      });
+      await endpoints.adminUpdateAddon(addon.id, { stock });
+      setMsg('Сохранено');
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Ошибка');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div style={{ padding: '12px 20px 16px', borderTop: `1px solid ${A.g200}`, fontFamily: 'Inter, sans-serif' }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: A.g500, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 6 }}>Наличие (учет)</div>
+      <div style={{ fontSize: 12, color: A.g500, marginBottom: 8 }}>
+        Модель байка (часть названия, например ADV, NMAX; * - для любого байка) · всего штук · сдано вне сайта. Брони с сайта на эти даты вычитаются автоматически. Пусто - учет не ведется.
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr auto', gap: 8, marginBottom: 6, alignItems: 'center' }}>
+          <input style={cell} placeholder="ADV" value={r.key} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, key: e.target.value } : x)))} />
+          <input style={cell} type="number" min={0} title="Всего" value={r.total} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, total: parseInt(e.target.value) || 0 } : x)))} />
+          <input style={cell} type="number" min={0} title="Сдано" value={r.out} onChange={(e) => setRows((p) => p.map((x, j) => (j === i ? { ...x, out: parseInt(e.target.value) || 0 } : x)))} />
+          <span style={{ fontSize: 12, color: A.g500, whiteSpace: 'nowrap' }}>
+            своб. {Math.max(0, r.total - r.out)}{' '}
+            <button type="button" onClick={() => setRows((p) => p.filter((_, j) => j !== i))} style={{ border: 'none', background: 'none', cursor: 'pointer', color: A.g500 }}>✕</button>
+          </span>
+        </div>
+      ))}
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginTop: 6 }}>
+        <Button variant="outline" onClick={() => setRows((p) => [...p, { key: '', total: 1, out: 0 }])}>+ Модель</Button>
+        <Button variant="primary" disabled={busy} onClick={save}>{busy ? 'Сохраняю…' : 'Сохранить наличие'}</Button>
+        {msg ? <span style={{ fontSize: 12, color: A.g500 }}>{msg}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 function AddonsView({ isMobile }: { isMobile: boolean }) {
   const formatMoney = useAdminMoneyFormatter();
   const [addons, setAddons] = useState<ApiAddon[]>([]);
@@ -2871,6 +2922,7 @@ function AddonsView({ isMobile }: { isMobile: boolean }) {
                       onChange={(field, value) => setDraftField(addon.id, field, value)}
                       onTransChange={(lang, field, value) => setTransField(addon.id, lang, field, value)}
                     />
+                    <AddonStockEditor addon={addon} />
                     <div style={{ padding: '12px 20px 16px', display: 'flex', gap: 10, justifyContent: 'flex-end', borderTop: `1px solid ${A.g200}` }}>
                       <Button variant="ghost" disabled={isDeleting || isSaving} onClick={() => handleDelete(addon)}>
                         {isDeleting ? 'Deleting…' : 'Delete'}

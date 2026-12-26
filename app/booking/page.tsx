@@ -132,6 +132,7 @@ function BookingPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<number[]>(parseAddonIds(search.get('addons')));
+  const [addonStock, setAddonStock] = useState<Record<string, { free: number; total: number; key: string | null }>>({});
   const [esimOpen, setEsimOpen] = useState(false);
 
   const [startDateKey, setStartDateKey] = useState<string>('');
@@ -253,6 +254,28 @@ function BookingPageInner() {
     startDateKey,
     startTime,
   ]);
+
+  // 2612: accessory stock (boxes, surf racks, camera) for the chosen bike and dates
+  useEffect(() => {
+    if (!effectiveScooterId) return;
+    let alive = true;
+    endpoints
+      .addonStockFree({
+        scooter_id: effectiveScooterId,
+        start: isDateRangeValid ? `${startDateKey}T${startTime}:00` : undefined,
+        end: isDateRangeValid ? `${endDateKey}T${endTime}:00` : undefined,
+      })
+      .then((res) => {
+        if (!alive || !res) return;
+        setAddonStock(res);
+        const blocked = Object.entries(res).filter(([, v]) => v.free <= 0).map(([k]) => Number(k));
+        if (blocked.length) setSelectedAddOnIds((cur) => cur.filter((id) => !blocked.includes(id)));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [effectiveScooterId, isDateRangeValid, startDateKey, startTime, endDateKey, endTime]);
 
   const quoteKey = useMemo(() => (quoteRequest ? JSON.stringify(quoteRequest) : null), [quoteRequest]);
 
@@ -642,10 +665,20 @@ function BookingPageInner() {
                   })()}
                   {addons.filter((a) => a.code !== 'second_helmet' && (!isEsimAddon(a) || esimOpen)).map((addon) => {
                     const selected = selectedAddOnIds.includes(addon.id);
+                    const stockInfo = addonStock[String(addon.id)];
+                    const soldOut = Boolean(stockInfo && stockInfo.free <= 0);
+                    const stockText = stockInfo
+                      ? soldOut
+                        ? stockInfo.total === 0
+                          ? locale === 'ru' ? 'Нет для этого байка' : locale === 'id' ? 'Tidak tersedia untuk motor ini' : 'Not available for this bike'
+                          : locale === 'ru' ? 'Нет в наличии на эти даты' : locale === 'id' ? 'Habis untuk tanggal ini' : 'Not available for these dates'
+                        : locale === 'ru' ? `Свободно: ${stockInfo.free}` : locale === 'id' ? `Tersedia: ${stockInfo.free}` : `Available: ${stockInfo.free}`
+                      : null;
                     return (
                       <button
                         key={addon.id}
                         type="button"
+                        disabled={soldOut && !selected}
                         onClick={() =>
                           setSelectedAddOnIds((current) => toggleWithSingleEsim(current, addon.id, addons))
                         }
@@ -661,14 +694,16 @@ function BookingPageInner() {
                           borderRadius: 14,
                           border: selected ? '1px solid #FFD700' : '1px solid rgba(0,0,0,0.08)',
                           background: selected ? 'rgba(255,215,0,0.16)' : '#F5F5F5',
-                          cursor: 'pointer',
+                          cursor: soldOut && !selected ? 'not-allowed' : 'pointer',
+                          opacity: soldOut && !selected ? 0.55 : 1,
                           order: isEsimAddon(addon) ? 2 : 0,
                           marginLeft: isEsimAddon(addon) ? 16 : 0,
                         }}
                       >
                         {(() => {
                           const tier = ADDON_TIERS[addon.code || ''];
-                          if (!tier) return <span>{getAddonName(addon, locale)}</span>;
+                          const stockLine = stockText ? <span style={{ fontSize: 12, fontWeight: 600, color: soldOut ? '#B42318' : '#067647' }}>{stockText}</span> : null;
+                          if (!tier) return stockLine ? <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span>{getAddonName(addon, locale)}</span>{stockLine}</span> : <span>{getAddonName(addon, locale)}</span>;
                           const dep = tier.deposit;
                           const depText = dep
                             ? locale === 'ru'
@@ -685,7 +720,7 @@ function BookingPageInner() {
                                 <span>{getAddonName(addon, locale)}</span>
                                 <span style={{ fontSize: 12, opacity: 0.65 }}>{tier.tiers.map(([d, p]) => `${tierDayLabel(d, locale)} ${fmtIdr(p)}`).join(' · ')}</span>
                                 {depText ? <span style={{ fontSize: 12, opacity: 0.65 }}>{depText}</span> : null}
-                                <span style={{ fontSize: 11, opacity: 0.5 }}>{stock}</span>
+                                {stockLine || <span style={{ fontSize: 11, opacity: 0.5 }}>{stock}</span>}
                               </span>
                             </span>
                           );
