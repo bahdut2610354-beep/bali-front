@@ -590,6 +590,7 @@ function ProfilePageContent() {
                             [ru ? `Аренда байка (${booking.rental_days} дн.)` : `Bike rental (${booking.rental_days} days)`, money(booking.base_price)],
                             ...others.map((a): [string, string] => [`${a.name}${Number(a.quantity) > 1 ? ` ×${a.quantity}` : ''}`, Number(a.price) > 0 ? money(a.price) : free]),
                             [ru ? 'Доставка' : 'Delivery', Number(booking.delivery_price || 0) > 0 ? money(booking.delivery_price) : free],
+                            ...(addOns.some((a) => /dji|osmo|камер/i.test(a.name)) ? [[ru ? 'Залог за камеру (возвратный, не входит в сумму)' : 'Camera deposit (refundable, not included)', '300 USD / 5 500 000 IDR'] as [string, string]] : []),
                             ...(Number(booking.discount_amount || 0) > 0 ? [[ru ? 'Скидка' : 'Discount', `−${money(booking.discount_amount)}`] as [string, string]] : []),
                             [ru ? 'Итого' : 'Total', money(booking.total_price), true],
                           ];

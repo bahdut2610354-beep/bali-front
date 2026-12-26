@@ -2050,6 +2050,7 @@ function BookingBreakdown({ item, compact = false }: { item: ApiBooking; compact
         : row('Допы', 'нет')}
       {otherAddOns.length > 1 ? row('Допы итого', formatMoney(item.add_ons_price)) : null}
       {row('Доставка', delivery > 0 ? formatMoney(item.delivery_price) : 'бесплатно')}
+      {addOns.some((a) => /dji|osmo|камер/i.test(a.name)) ? row('Залог за камеру (возвратный, не в сумме)', '300 $ / 5 500 000 IDR') : null}
       {discount > 0 ? row('Скидка', `−${formatMoney(item.discount_amount || 0)}`) : null}
       {row('Итого по заказу', formatMoney(item.total_price), true)}
     </div>
