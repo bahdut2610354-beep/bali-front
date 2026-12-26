@@ -505,7 +505,7 @@ export default function ScooterDetailPage() {
                     </button>
                   );
                 })()}
-                {addons.filter((a) => !isEsimAddon(a) || esimOpen).map((a) => {
+                {addons.filter((a) => a.code !== 'second_helmet' && (!isEsimAddon(a) || esimOpen)).map((a) => {
                   const selected = selectedAddOnIds.includes(Number(a.id));
                   const stockInfo = addonStock[String(a.id)];
                   const soldOut = Boolean(stockInfo && stockInfo.free <= 0);

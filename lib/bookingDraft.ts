@@ -12,6 +12,7 @@ export type BookingDraft = {
   delivery_longitude?: number;
   delivery_zone_id?: number | null;
   add_on_ids?: number[];
+  add_on_days?: Record<string, number>;
   promo_code?: string;
 };
 

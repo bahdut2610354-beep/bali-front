@@ -830,6 +830,7 @@ export const endpoints = {
     delivery_latitude?: number;
     delivery_longitude?: number;
     add_on_ids?: number[];
+    add_on_days?: Record<string, number>;
     promo_code?: string;
     payment_method: BookingPaymentMethod;
     currency?: string;
@@ -1123,6 +1124,7 @@ export type BookingCreatePayload = {
   delivery_latitude?: number;
   delivery_longitude?: number;
   add_on_ids?: number[];
+  add_on_days?: Record<string, number>;
   promo_code?: string;
   payment_method: BookingPaymentMethod;
   currency?: string;

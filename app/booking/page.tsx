@@ -4,7 +4,7 @@ import AddonTierInfo from '@/components/AddonTierInfo';
 import SeoImage from '@/components/SeoImage';
 
 import type { CSSProperties, ReactNode } from 'react';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { BREyebrow, BRChip, BRPrimary } from '@/components/BR';
@@ -118,6 +118,7 @@ function BookingPageInner() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<number[]>(parseAddonIds(search.get('addons')));
+  const [addonDays, setAddonDays] = useState<Record<number, number>>({});
   const [addonStock, setAddonStock] = useState<Record<string, { free: number; total: number; key: string | null }>>({});
   const [esimOpen, setEsimOpen] = useState(false);
 
@@ -225,6 +226,13 @@ function BookingPageInner() {
       delivery_latitude: selectedZone?.latitude ?? undefined,
       delivery_longitude: selectedZone?.longitude ?? undefined,
       add_on_ids: selectedAddOnIds.length ? selectedAddOnIds : undefined,
+      add_on_days: (() => {
+        const d: Record<string, number> = {};
+        selectedAddOnIds.forEach((id) => {
+          if (addonDays[id]) d[String(id)] = addonDays[id];
+        });
+        return Object.keys(d).length ? d : undefined;
+      })(),
       promo_code: promoCode.trim() || undefined,
       payment_method: 'online_card' as const,
     };
@@ -237,6 +245,7 @@ function BookingPageInner() {
     isDateRangeValid,
     promoCode,
     selectedAddOnIds,
+    addonDays,
     startDateKey,
     startTime,
   ]);
@@ -323,6 +332,7 @@ function BookingPageInner() {
       delivery_longitude: quoteRequest.delivery_longitude,
       delivery_zone_id: selectedZone?.id ?? null,
       add_on_ids: quoteRequest.add_on_ids,
+      add_on_days: quoteRequest.add_on_days,
       promo_code: quoteRequest.promo_code,
     });
 
@@ -345,6 +355,9 @@ function BookingPageInner() {
   // The API always returns amounts in USD regardless of the currency param in the request.
   const quoteCurrency = 'USD';
   const rentalDays = Number(quote?.rental_days || 0);
+  const spanDays = isDateRangeValid
+    ? Math.max(1, Math.ceil((new Date(`${endDateKey}T${endTime}:00`).getTime() - new Date(`${startDateKey}T${startTime}:00`).getTime()) / 86400000))
+    : 0;
   const appliedTariffLabel = formatAppliedTariffLabel(quote?.applied_tariff, locale);
   const effectiveRatePerDay = quote?.applied_tariff
     ? selectedCurrency === 'IDR' && quote.applied_tariff.effective_daily_price_idr != null
@@ -660,7 +673,10 @@ function BookingPageInner() {
                           : locale === 'ru' ? 'Нет в наличии на эти даты' : locale === 'id' ? 'Habis untuk tanggal ini' : 'Not available for these dates'
                         : locale === 'ru' ? `Свободно: ${stockInfo.free}` : locale === 'id' ? `Tersedia: ${stockInfo.free}` : `Available: ${stockInfo.free}`
                       : null;
+                    const tierDaysOn = Boolean(ADDON_TIERS[addon.code || ''] && selected && spanDays > 1);
+                    const curDays = Math.min(addonDays[addon.id] || spanDays, spanDays);
                     return (
+                      <Fragment key={addon.id}>
                       <button
                         key={addon.id}
                         type="button"
@@ -706,6 +722,26 @@ function BookingPageInner() {
                           ) : null}
                         </span>}
                       </button>
+                      {tierDaysOn ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', margin: '-4px 0 4px', padding: '10px 16px', borderRadius: 12, background: 'rgba(255,215,0,0.10)', fontSize: 13 }}>
+                          <span>{locale === 'ru' ? 'Нужна не на весь срок? Сколько дней:' : locale === 'id' ? 'Tidak untuk seluruh masa sewa? Berapa hari:' : 'Not for the whole rental? How many days:'}</span>
+                          <select
+                            value={curDays}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setAddonDays((p) => ({ ...p, [addon.id]: v >= spanDays ? 0 : v }));
+                            }}
+                            style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: 13 }}
+                          >
+                            {Array.from({ length: spanDays }, (_, n) => n + 1).map((n) => (
+                              <option key={n} value={n}>
+                                {n === spanDays ? (locale === 'ru' ? `${n} - весь срок` : locale === 'id' ? `${n} - seluruh masa` : `${n} - whole rental`) : n}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : null}
+                      </Fragment>
                     );
                   })}
                 </div>
