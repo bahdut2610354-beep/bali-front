@@ -13,6 +13,7 @@ export type BookingDraft = {
   delivery_zone_id?: number | null;
   add_on_ids?: number[];
   add_on_days?: Record<string, number>;
+  add_on_starts?: Record<string, string>;
   promo_code?: string;
 };
 

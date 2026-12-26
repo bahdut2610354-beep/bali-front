@@ -808,7 +808,7 @@ export const endpoints = {
     api<ApiVehicleModel>('/scooter-models/', { method: 'POST', body, auth: true }),
   scooterAvailability: (id: number | string, params: { year?: number; month?: number; start_date?: string; end_date?: string }) =>
     api<ApiAvailabilityCalendar | { vehicle_id: number; start_date: string; end_date: string; is_available: boolean }>(`/scooters/${id}/availability/`, { query: params }),
-  addonStockFree: (params: { scooter_id: number | string; start?: string; end?: string }) =>
+  addonStockFree: (params: { scooter_id: number | string; start?: string; end?: string; periods?: string }) =>
     api<Record<string, { free: number; total: number; key: string | null }>>('/add-ons/stock-free/', { query: params }),
   scooterRates: (id: number | string) =>
     api<ApiScooterRentalRate[]>(`/scooters/${id}/rates/`),
@@ -831,6 +831,7 @@ export const endpoints = {
     delivery_longitude?: number;
     add_on_ids?: number[];
     add_on_days?: Record<string, number>;
+  add_on_starts?: Record<string, string>;
     promo_code?: string;
     payment_method: BookingPaymentMethod;
     currency?: string;
@@ -1125,6 +1126,7 @@ export type BookingCreatePayload = {
   delivery_longitude?: number;
   add_on_ids?: number[];
   add_on_days?: Record<string, number>;
+  add_on_starts?: Record<string, string>;
   promo_code?: string;
   payment_method: BookingPaymentMethod;
   currency?: string;

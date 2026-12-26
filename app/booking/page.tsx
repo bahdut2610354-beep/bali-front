@@ -119,6 +119,7 @@ function BookingPageInner() {
 
   const [selectedAddOnIds, setSelectedAddOnIds] = useState<number[]>(parseAddonIds(search.get('addons')));
   const [addonDays, setAddonDays] = useState<Record<number, number>>({});
+  const [addonStart, setAddonStart] = useState<Record<number, string>>({});
   const [addonStock, setAddonStock] = useState<Record<string, { free: number; total: number; key: string | null }>>({});
   const [esimOpen, setEsimOpen] = useState(false);
 
@@ -233,6 +234,13 @@ function BookingPageInner() {
         });
         return Object.keys(d).length ? d : undefined;
       })(),
+      add_on_starts: (() => {
+        const d: Record<string, string> = {};
+        selectedAddOnIds.forEach((id) => {
+          if (addonDays[id] && addonStart[id]) d[String(id)] = addonStart[id];
+        });
+        return Object.keys(d).length ? d : undefined;
+      })(),
       promo_code: promoCode.trim() || undefined,
       payment_method: 'online_card' as const,
     };
@@ -246,6 +254,7 @@ function BookingPageInner() {
     promoCode,
     selectedAddOnIds,
     addonDays,
+    addonStart,
     startDateKey,
     startTime,
   ]);
@@ -259,6 +268,19 @@ function BookingPageInner() {
         scooter_id: effectiveScooterId,
         start: isDateRangeValid ? `${startDateKey}T${startTime}:00` : undefined,
         end: isDateRangeValid ? `${endDateKey}T${endTime}:00` : undefined,
+        periods: (() => {
+          if (!isDateRangeValid) return undefined;
+          const p: Record<string, [string, string]> = {};
+          Object.entries(addonDays).forEach(([id, n]) => {
+            if (!n) return;
+            const st = addonStart[Number(id)] || startDateKey;
+            const e = new Date(`${st}T${startTime}:00`);
+            e.setDate(e.getDate() + n);
+            const pad = (x: number) => String(x).padStart(2, '0');
+            p[id] = [`${st}T${startTime}:00`, `${e.getFullYear()}-${pad(e.getMonth() + 1)}-${pad(e.getDate())}T${startTime}:00`];
+          });
+          return Object.keys(p).length ? JSON.stringify(p) : undefined;
+        })(),
       })
       .then((res) => {
         if (!alive || !res) return;
@@ -270,7 +292,7 @@ function BookingPageInner() {
     return () => {
       alive = false;
     };
-  }, [effectiveScooterId, isDateRangeValid, startDateKey, startTime, endDateKey, endTime]);
+  }, [effectiveScooterId, isDateRangeValid, startDateKey, startTime, endDateKey, endTime, addonDays, addonStart]);
 
   const quoteKey = useMemo(() => (quoteRequest ? JSON.stringify(quoteRequest) : null), [quoteRequest]);
 
@@ -333,6 +355,7 @@ function BookingPageInner() {
       delivery_zone_id: selectedZone?.id ?? null,
       add_on_ids: quoteRequest.add_on_ids,
       add_on_days: quoteRequest.add_on_days,
+      add_on_starts: quoteRequest.add_on_starts,
       promo_code: quoteRequest.promo_code,
     });
 
@@ -739,6 +762,29 @@ function BookingPageInner() {
                               </option>
                             ))}
                           </select>
+                          {addonDays[addon.id] ? (
+                            <>
+                              <span>{locale === 'ru' ? 'с' : locale === 'id' ? 'mulai' : 'from'}</span>
+                              <select
+                                value={addonStart[addon.id] || startDateKey}
+                                onChange={(e) => {
+                                  const v = e.target.value;
+                                  setAddonStart((p) => ({ ...p, [addon.id]: v }));
+                                }}
+                                style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(0,0,0,0.15)', background: '#fff', fontSize: 13 }}
+                              >
+                                {Array.from({ length: Math.max(1, spanDays - curDays + 1) }, (_, n) => {
+                                  const d = new Date(`${startDateKey}T12:00:00`);
+                                  d.setDate(d.getDate() + n);
+                                  const pad = (x: number) => String(x).padStart(2, '0');
+                                  const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+                                  return (
+                                    <option key={key} value={key}>{`${pad(d.getDate())}.${pad(d.getMonth() + 1)}`}</option>
+                                  );
+                                })}
+                              </select>
+                            </>
+                          ) : null}
                         </div>
                       ) : null}
                       </Fragment>
