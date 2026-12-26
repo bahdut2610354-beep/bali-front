@@ -1,4 +1,6 @@
 'use client';
+import { ADDON_TIERS } from '@/lib/addonTiers';
+import AddonTierInfo from '@/components/AddonTierInfo';
 import SeoImage from '@/components/SeoImage';
 import { CSSProperties, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -80,6 +82,7 @@ export default function ScooterDetailPage() {
   const catalogPath = usePagePath('catalog');
   const [scooter, setScooter] = useState<DisplayScooter | null>(null);
   const [addons, setAddons] = useState<AddonView[]>([]);
+  const [addonStock, setAddonStock] = useState<Record<string, { free: number; total: number; key: string | null }>>({});
   const [gallery, setGallery] = useState<string[]>([]);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [description, setDescription] = useState('');
@@ -157,6 +160,25 @@ export default function ScooterDetailPage() {
     })();
     return () => { cancelled = true; };
   }, [params, locale]);
+
+  // 2612: accessory stock for this bike (boxes, surf racks, camera, headsets)
+  useEffect(() => {
+    const sid = scooter?.apiId;
+    if (!sid) return;
+    let alive = true;
+    endpoints
+      .addonStockFree({ scooter_id: sid })
+      .then((res) => {
+        if (!alive || !res) return;
+        setAddonStock(res);
+        const blocked = Object.entries(res).filter(([, v]) => v.free <= 0).map(([k]) => Number(k));
+        if (blocked.length) setSelectedAddOnIds((cur) => cur.filter((x) => !blocked.includes(x)));
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [scooter?.apiId]);
 
   const fg = '#000';
   const bg = '#fff';
@@ -485,9 +507,13 @@ export default function ScooterDetailPage() {
                 })()}
                 {addons.filter((a) => !isEsimAddon(a) || esimOpen).map((a) => {
                   const selected = selectedAddOnIds.includes(Number(a.id));
+                  const stockInfo = addonStock[String(a.id)];
+                  const soldOut = Boolean(stockInfo && stockInfo.free <= 0);
+                  const tier = ADDON_TIERS[a.code || ''];
                   return (
                     <button
                       key={String(a.id)}
+                      disabled={soldOut && !selected}
                       onClick={() => toggleAddOn(Number(a.id))}
                       style={{
                         order: isEsimAddon(a) ? 2 : 0,
@@ -500,21 +526,25 @@ export default function ScooterDetailPage() {
                         borderRadius: 10,
                         padding: '10px 14px',
                         border: selected ? `1px solid #FFD700` : `1px solid transparent`,
-                        cursor: 'pointer',
+                        cursor: soldOut && !selected ? 'not-allowed' : 'pointer',
+                        opacity: soldOut && !selected ? 0.55 : 1,
                         textAlign: 'left',
                       }}
                     >
                       <div style={{ width: 36, height: 36, borderRadius: 8, background: surf, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {renderAddonIcon(a.name, a.icon, { size: 18, color: '#000' })}
+                        {tier?.image ? <img src={tier.image} alt={a.name} width={36} height={36} style={{ borderRadius: 8, objectFit: 'contain', background: '#fff' }} /> : renderAddonIcon(a.name, a.icon, { size: 18, color: '#000' })}
                       </div>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 14, fontWeight: 500 }}>{a.name}</div>
-                        <div className="br-mono" style={{ fontSize: 12, color: sub }}>
-                          Rp {formatGroupedAmount(a.priceIdr ?? convertPrice(a.price, 'IDR'), 0)} · {formatAddonPriceType(a, locale)}
-                          {currency !== 'IDR' ? (
-                            <span style={{ opacity: 0.65 }}> · ≈ {symbol}{formatGroupedAmount(convertPrice(a.price), 2)}</span>
-                          ) : null}
-                        </div>
+                        {tier ? null : (
+                          <div className="br-mono" style={{ fontSize: 12, color: sub }}>
+                            Rp {formatGroupedAmount(a.priceIdr ?? convertPrice(a.price, 'IDR'), 0)} · {formatAddonPriceType(a, locale)}
+                            {currency !== 'IDR' ? (
+                              <span style={{ opacity: 0.65 }}> · ≈ {symbol}{formatGroupedAmount(convertPrice(a.price), 2)}</span>
+                            ) : null}
+                          </div>
+                        )}
+                        <AddonTierInfo code={a.code} locale={locale} stock={stockInfo} />
                       </div>
                       <div
                         className="br-mono"

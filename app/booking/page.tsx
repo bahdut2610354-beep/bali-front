@@ -1,4 +1,6 @@
 'use client';
+import { ADDON_TIERS } from '@/lib/addonTiers';
+import AddonTierInfo from '@/components/AddonTierInfo';
 import SeoImage from '@/components/SeoImage';
 
 import type { CSSProperties, ReactNode } from 'react';
@@ -59,22 +61,6 @@ function getAddonName(addon: ApiAddon, locale: string): string {
     if (translation?.name) return translation.name;
   }
   return addon.name;
-}
-
-// Artur 26.12: add-ons with 1/7/14/30-day tariffs (IDR), camera has a separate refundable deposit
-const ADDON_TIERS: Record<string, { tiers: [number, number][]; image?: string; deposit?: { usd: number; idr: number } }> = {
-  bt_headset: { tiers: [[1, 50000], [7, 250000], [14, 450000], [30, 750000]] },
-  dji_osmo_action6: {
-    tiers: [[1, 200000], [7, 1000000], [14, 1500000], [30, 2500000]],
-    image: 'https://api.bali.bike/media/addons/dji-osmo-action-6.png',
-    deposit: { usd: 300, idr: 5500000 },
-  },
-};
-
-function tierDayLabel(days: number, locale: string) {
-  if (locale === 'ru') return days === 1 ? '1 день' : days === 30 ? '30 дней' : `${days} дней`;
-  if (locale === 'id') return `${days} hari`;
-  return days === 1 ? '1 day' : `${days} days`;
 }
 
 function toAddonOptions(addons: ApiAddon[], locale: string) {
@@ -702,36 +688,23 @@ function BookingPageInner() {
                       >
                         {(() => {
                           const tier = ADDON_TIERS[addon.code || ''];
-                          const stockLine = stockText ? <span style={{ fontSize: 12, fontWeight: 600, color: soldOut ? '#B42318' : '#067647' }}>{stockText}</span> : null;
-                          if (!tier) return stockLine ? <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}><span>{getAddonName(addon, locale)}</span>{stockLine}</span> : <span>{getAddonName(addon, locale)}</span>;
-                          const dep = tier.deposit;
-                          const depText = dep
-                            ? locale === 'ru'
-                              ? `Возвратный залог за камеру: ${dep.usd} $ или ${fmtIdr(dep.idr)} - в стоимость аренды не входит`
-                              : locale === 'id'
-                                ? `Deposit kamera (dikembalikan): ${dep.usd} USD atau ${fmtIdr(dep.idr)} - tidak termasuk harga sewa`
-                                : `Refundable camera deposit: ${dep.usd} USD or ${fmtIdr(dep.idr)} - not part of the rental price`
-                            : null;
-                          const stock = locale === 'ru' ? 'Наличие подтвердим при бронировании' : locale === 'id' ? 'Ketersediaan dikonfirmasi saat pemesanan' : 'Availability confirmed on booking';
                           return (
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                              {tier.image ? <img src={tier.image} alt={getAddonName(addon, locale)} width={48} height={48} style={{ borderRadius: 10, objectFit: 'contain', background: '#fff' }} /> : null}
-                              <span style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                                <span>{getAddonName(addon, locale)}</span>
-                                <span style={{ fontSize: 12, opacity: 0.65 }}>{tier.tiers.map(([d, p]) => `${tierDayLabel(d, locale)} ${fmtIdr(p)}`).join(' · ')}</span>
-                                {depText ? <span style={{ fontSize: 12, opacity: 0.65 }}>{depText}</span> : null}
-                                {stockLine || <span style={{ fontSize: 11, opacity: 0.5 }}>{stock}</span>}
+                            <span style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flex: 1, minWidth: 0 }}>
+                              {tier?.image ? <img src={tier.image} alt={getAddonName(addon, locale)} width={52} height={52} style={{ borderRadius: 12, objectFit: 'contain', background: '#fff', flexShrink: 0 }} /> : null}
+                              <span style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                                <span style={{ fontWeight: tier ? 600 : undefined }}>{getAddonName(addon, locale)}</span>
+                                <AddonTierInfo code={addon.code} locale={locale} stock={stockInfo} />
                               </span>
                             </span>
                           );
                         })()}
-                        <span className="br-mono" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
+                        {ADDON_TIERS[addon.code || ''] ? null : <span className="br-mono" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}>
                           <span>{ADDON_TIERS[addon.code || ''] ? (locale === 'ru' ? 'от ' : locale === 'id' ? 'dari ' : 'from ') : ''}{fmtIdr(addonPriceIdrValue(addon) || convertPrice(addonPriceValue(addon), 'IDR'))}</span>
                           <span style={{ fontSize: 12, opacity: 0.6 }}>{ADDON_TIERS[addon.code || ''] ? (locale === 'ru' ? 'за 1 день' : locale === 'id' ? 'per 1 hari' : 'per 1 day') : formatAddonPriceType(addon, locale)}</span>
                           {showSecondaryCurrency ? (
                             <span style={{ fontSize: 12, opacity: 0.6 }}>≈ {formatCurrencyAmount(convertPrice(addonPriceValue(addon)), selectedCurrency)}</span>
                           ) : null}
-                        </span>
+                        </span>}
                       </button>
                     );
                   })}
