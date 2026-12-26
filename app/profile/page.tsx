@@ -573,6 +573,37 @@ function ProfilePageContent() {
                             {booking.delivery_address}
                           </div>
                         ) : null}
+
+                        {(() => {
+                          // Артур 26.12: клиент видит время доставки, шлемы и суммы по строкам
+                          if (booking.base_price == null) return null;
+                          const ru = locale === 'ru';
+                          const money = (v?: string | number | null) => formatCurrencyAmount(convertAmountValue(Number(v || 0), BOOKING_PRICE_SOURCE_CURRENCY, activeCurrency), activeCurrency);
+                          const isHelmet = (n?: string) => /helmet|шлем/i.test(n || '');
+                          const addOns = booking.add_ons || [];
+                          const helmets = Math.min(2, 1 + addOns.filter((a) => isHelmet(a.name)).reduce((n, a) => n + (Number(a.quantity) || 1), 0));
+                          const others = addOns.filter((a) => !isHelmet(a.name));
+                          const free = ru ? 'бесплатно' : 'free';
+                          const rows: Array<[string, string, boolean?]> = [
+                            [ru ? 'Время доставки' : 'Delivery time', booking.delivery_time ? new Date(booking.delivery_time).toLocaleString(ru ? 'ru-RU' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'],
+                            [ru ? 'Шлемы' : 'Helmets', String(helmets)],
+                            [ru ? `Аренда байка (${booking.rental_days} дн.)` : `Bike rental (${booking.rental_days} days)`, money(booking.base_price)],
+                            ...others.map((a): [string, string] => [`${a.name}${Number(a.quantity) > 1 ? ` ×${a.quantity}` : ''}`, Number(a.price) > 0 ? money(a.price) : free]),
+                            [ru ? 'Доставка' : 'Delivery', Number(booking.delivery_price || 0) > 0 ? money(booking.delivery_price) : free],
+                            ...(Number(booking.discount_amount || 0) > 0 ? [[ru ? 'Скидка' : 'Discount', `−${money(booking.discount_amount)}`] as [string, string]] : []),
+                            [ru ? 'Итого' : 'Total', money(booking.total_price), true],
+                          ];
+                          return (
+                            <div style={{ marginTop: 14, display: 'grid', gap: 4, fontSize: 13 }}>
+                              {rows.map(([label, value, strong]) => (
+                                <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, color: strong ? '#111' : 'rgba(0,0,0,0.6)', fontWeight: strong ? 700 : 400 }}>
+                                  <span>{label}</span>
+                                  <span style={{ whiteSpace: 'nowrap' }}>{value}</span>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </article>
                     ))}
                   </div>

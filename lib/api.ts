@@ -53,6 +53,12 @@ export type ApiUser = {
     currency: string;
     payment_status: string;
     status: string;
+    delivery_time?: string | null;
+    add_ons?: Array<{ id: number; name: string; price: string; quantity: number }>;
+    base_price?: string;
+    add_ons_price?: string;
+    delivery_price?: string;
+    discount_amount?: string;
   }>;
 };
 

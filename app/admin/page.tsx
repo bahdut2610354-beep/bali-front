@@ -2021,6 +2021,41 @@ function normalizeScooterPathSegment(value?: string | null, fallback = 'scooter'
   return slugify(lastSegment) || fallback;
 }
 
+// Артур 26.12: в заявке видно время доставки, шлемы, допы, доставку и суммы по строкам.
+function isHelmetAddon(name?: string) {
+  return /helmet|шлем/i.test(name || '');
+}
+
+function BookingBreakdown({ item, compact = false }: { item: ApiBooking; compact?: boolean }) {
+  const formatMoney = useAdminMoneyFormatter();
+  const addOns = item.add_ons || [];
+  const helmetExtra = addOns.filter((a) => isHelmetAddon(a.name)).reduce((n, a) => n + (Number(a.quantity) || 1), 0);
+  const helmets = Math.min(2, 1 + helmetExtra);
+  const otherAddOns = addOns.filter((a) => !isHelmetAddon(a.name));
+  const delivery = Number(item.delivery_price || 0);
+  const discount = Number(item.discount_amount || 0);
+  const row = (label: string, value: string, strong = false) => (
+    <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontFamily: 'Inter, sans-serif', fontSize: compact ? 12 : 13, color: strong ? A.black : A.g700, fontWeight: strong ? 700 : 400, lineHeight: 1.7 }}>
+      <span>{label}</span>
+      <span style={{ whiteSpace: 'nowrap' }}>{value}</span>
+    </div>
+  );
+  return (
+    <div style={{ borderTop: `1px solid ${A.g200}`, marginTop: 8, paddingTop: 8, textAlign: 'left' }}>
+      {row('Время доставки', item.delivery_time ? formatDateTime(item.delivery_time) : 'не указано')}
+      {row('Шлемы', String(helmets))}
+      {row(`Аренда байка (${item.rental_days} дн.)`, formatMoney(item.base_price))}
+      {otherAddOns.length
+        ? otherAddOns.map((a) => row(`${a.name}${Number(a.quantity) > 1 ? ` ×${a.quantity}` : ''}`, Number(a.price) > 0 ? formatMoney(a.price) : 'бесплатно'))
+        : row('Допы', 'нет')}
+      {otherAddOns.length > 1 ? row('Допы итого', formatMoney(item.add_ons_price)) : null}
+      {row('Доставка', delivery > 0 ? formatMoney(item.delivery_price) : 'бесплатно')}
+      {discount > 0 ? row('Скидка', `−${formatMoney(item.discount_amount || 0)}`) : null}
+      {row('Итого по заказу', formatMoney(item.total_price), true)}
+    </div>
+  );
+}
+
 function initials(value?: string | null) {
   const source = (value || '').trim();
   if (!source) return 'AD';
@@ -8782,6 +8817,8 @@ function BookingFormModal({
             </div>
           </div>
 
+          {mode === 'edit' && booking ? <BookingBreakdown item={booking} /> : null}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
             <Button variant="ghost" onClick={onClose} disabled={saving}>
               Cancel
@@ -9172,6 +9209,7 @@ function BookingsView({
                     <div style={{ fontFamily: 'Inter, sans-serif', fontSize: 12, color: A.g500, marginBottom: 12 }}>
                       {item.rental_days} days · {item.payment_method}
                     </div>
+                    <div style={{ marginBottom: 12 }}><BookingBreakdown item={item} compact /></div>
                     {actionButtons(item)}
                   </div>
                 </div>

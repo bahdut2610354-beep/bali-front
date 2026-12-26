@@ -565,6 +565,32 @@ function BookingPageInner() {
               <p {...marker('booking.addonsHelp')} style={{ margin: '12px 0 0', color: 'rgba(0,0,0,0.62)', lineHeight: 1.55 }}>
                 {copy.addonsHelp}
               </p>
+              {(() => {
+                // Артур 26.12: клиент выбирает 1 или 2 шлема (второй бесплатно, хранится как доп second_helmet)
+                const helmetAddon = addons.find((a) => a.code === 'second_helmet');
+                if (!helmetAddon) return null;
+                const two = selectedAddOnIds.includes(helmetAddon.id);
+                const label = locale === 'ru' ? 'Шлемы' : locale === 'id' ? 'Helm' : 'Helmets';
+                const opt = (n: 1 | 2) => {
+                  const active = (n === 2) === two;
+                  return (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setSelectedAddOnIds((cur) => (n === 2 ? (cur.includes(helmetAddon.id) ? cur : [...cur, helmetAddon.id]) : cur.filter((id) => id !== helmetAddon.id)))}
+                      style={{ minWidth: 52, padding: '10px 16px', borderRadius: 12, cursor: 'pointer', fontWeight: 700, border: active ? '1px solid #FFD700' : '1px solid rgba(0,0,0,0.08)', background: active ? 'rgba(255,215,0,0.16)' : '#F5F5F5' }}
+                    >
+                      {n}
+                    </button>
+                  );
+                };
+                return (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 18, padding: '12px 16px', borderRadius: 14, background: '#FAFAFA', border: '1px solid rgba(0,0,0,0.06)' }}>
+                    <span>{label}</span>
+                    <span style={{ display: 'flex', gap: 8 }}>{opt(1)}{opt(2)}</span>
+                  </div>
+                );
+              })()}
               {addons.length > 0 ? (
                 <div style={{ display: 'grid', gap: 10, marginTop: 18 }}>
                   {(() => {
@@ -598,7 +624,7 @@ function BookingPageInner() {
                       </button>
                     );
                   })()}
-                  {addons.filter((a) => !isEsimAddon(a) || esimOpen).map((addon) => {
+                  {addons.filter((a) => a.code !== 'second_helmet' && (!isEsimAddon(a) || esimOpen)).map((addon) => {
                     const selected = selectedAddOnIds.includes(addon.id);
                     return (
                       <button
