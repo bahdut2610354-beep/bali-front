@@ -171,6 +171,7 @@ export default function LandingPage({ reviews }: { reviews?: ReactNode } = {}) {
           photo: 'sand',
           tag: item.featured ? 'FEATURED' : (item.typeLabel || item.type || 'BIKE').toUpperCase(),
           status: item.available ? 'available' as const : 'booked' as const,
+          availableFrom: item.availableFrom || undefined, // Artur 26.12: same 'free from' badge as catalog
           range: 0, top: 0, weight: 0,
           imageUrl: item.mainImage ? mediaUrl(item.mainImage) : (resolveScooterImage(item.slug, item.name) || undefined),
           imageObjectPosition: resolveScooterImageObjectPosition(item.slug, item.name),
